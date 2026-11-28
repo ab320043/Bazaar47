@@ -10,6 +10,8 @@ import {
 import {
   WINTER_MARKET_DATES,
   getCapacityForDate,
+  isDatePassed,
+  isDateManuallySoldOut,
   VENDOR_FEE_PER_DAY,
   HOLD_DURATION_MINUTES,
 } from '@/data/winter-market'
@@ -65,10 +67,28 @@ export async function POST(request: NextRequest) {
     }
     const selectedDates = Array.from(new Set(body.selectedDates))
 
-    // ---- Capacity check ----
+    // ---- Capacity & Date Checks ----
     const applications = await getAllApplications()
     const now = Date.now()
+    
     for (const date of selectedDates) {
+      // 1. Block passed dates
+      if (isDatePassed(date)) {
+        return NextResponse.json(
+          { error: `The date ${date} has already passed.` },
+          { status: 400 }
+        )
+      }
+
+      // 2. Block manually sold-out dates (the override)
+      if (isDateManuallySoldOut(date)) {
+        return NextResponse.json(
+          { error: `Sorry, ${date} is sold out.` },
+          { status: 409 }
+        )
+      }
+
+      // 3. Standard capacity check
       const taken = countOccupiedSpots(applications, date, now)
       const dateCapacity = getCapacityForDate(date)
       

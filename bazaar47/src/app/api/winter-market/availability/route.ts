@@ -7,6 +7,8 @@ import {
 import {
   WINTER_MARKET_DATES,
   getCapacityForDate,
+  isDatePassed,
+  isDateManuallySoldOut,
 } from '@/data/winter-market'
 import type { WinterMarketAvailability } from '@/types/winter-market'
 
@@ -19,7 +21,15 @@ export async function GET() {
       (date) => {
         const spotsTaken = countOccupiedSpots(applications, date, now)
         const spotsTotal = getCapacityForDate(date)
-        const spotsRemaining = Math.max(0, spotsTotal - spotsTaken)
+        
+        // Check override conditions
+        const passed = isDatePassed(date)
+        const manuallySoldOut = isDateManuallySoldOut(date)
+        
+        // If passed or manually sold out, force remaining to 0
+        const spotsRemaining = (passed || manuallySoldOut) 
+          ? 0 
+          : Math.max(0, spotsTotal - spotsTaken)
         
         return {
           date,

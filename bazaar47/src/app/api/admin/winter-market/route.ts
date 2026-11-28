@@ -5,7 +5,12 @@ import {
   getAllApplications,
   countOccupiedSpots,
 } from '@/lib/storage/winter-market'
-import { WINTER_MARKET_DATES, getCapacityForDate } from '@/data/winter-market'
+import { 
+  WINTER_MARKET_DATES, 
+  getCapacityForDate,
+  isDatePassed,
+  isDateManuallySoldOut,
+} from '@/data/winter-market'
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
@@ -20,11 +25,20 @@ export async function GET() {
       const taken = countOccupiedSpots(applications, date, now)
       const capacity = getCapacityForDate(date)
       
+      // Check for overrides
+      const passed = isDatePassed(date)
+      const manuallySoldOut = isDateManuallySoldOut(date)
+      
+      // If passed or manually sold out, force remaining to 0
+      const remaining = (passed || manuallySoldOut) 
+        ? 0 
+        : Math.max(0, capacity - taken)
+      
       return {
         date,
         spotsTaken: taken,
         spotsTotal: capacity,
-        spotsRemaining: Math.max(0, capacity - taken),
+        spotsRemaining: remaining,
       }
     })
 

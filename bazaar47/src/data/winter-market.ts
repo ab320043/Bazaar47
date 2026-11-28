@@ -26,10 +26,31 @@ export const VENUE_ADDRESS = '106 SW 1st Ave, Gainesville, FL 32601'
 export const MARKET_HOURS = '4:00 PM – 10:00 PM'
 export const HOLD_DURATION_MINUTES = 15
 
-// Helper function to get the capacity for a specific date
+export const MANUAL_SOLD_OUT_DATES: string[] = [
+  '2026-11-21', // Example: Boss wants tomorrow marked as sold out
+  '2026-11-28', // Example: Boss wants Dec 26 marked as sold out
+]
+
 export function getCapacityForDate(date: string): number {
   return CUSTOM_DATE_CAPACITIES[date] || DEFAULT_VENDOR_CAPACITY
 }
+
+export function isDatePassed(dateIso: string): boolean {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  
+  const target = new Date(`${dateIso}T12:00:00`)
+  target.setHours(0, 0, 0, 0)
+  
+  return target < today
+}
+
+export function isDateManuallySoldOut(dateIso: string): boolean {
+  return MANUAL_SOLD_OUT_DATES.includes(dateIso)
+}
+
+
+
 
 export const MARKET_COPY = {
   title: 'Downtown Winter Market',
