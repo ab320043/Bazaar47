@@ -13,9 +13,11 @@ export const WINTER_MARKET_DATES = [
 // Set custom capacities per date. If a date isn't here, it falls back to the default below.
 export const CUSTOM_DATE_CAPACITIES: Record<string, number> = {
   '2026-11-28': 50, // Nov 28 gets 50 spots
-  '2026-12-05': 70, // Dec 5 gets 70 spots
-  '2026-12-12': 70, // Dec 12 gets 70 spots
-  '2026-12-19': 70, // Dec 19 gets 70 spots
+  '2026-12-05': 60, // Dec 5 gets 60 spots
+  '2026-12-12': 60, // Dec 12 gets 60 spots
+  '2026-12-19': 60, // Dec 19 gets 60 spots
+  '2026-12-26': 60, // Sat
+  '2027-01-02': 60, // Sat
 }
 
 // UPDATED: All other dates now get 40 spots
@@ -27,8 +29,8 @@ export const MARKET_HOURS = '4:00 PM – 10:00 PM'
 export const HOLD_DURATION_MINUTES = 15
 
 export const MANUAL_SOLD_OUT_DATES: string[] = [
-  '2026-11-21', // Example: Boss wants tomorrow marked as sold out
-  '2026-11-28', // Example: Boss wants Dec 26 marked as sold out
+  '2026-11-21',
+  '2026-11-28', 
 ]
 
 export function getCapacityForDate(date: string): number {
