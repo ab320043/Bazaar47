@@ -65,10 +65,10 @@ export const MARKET_COPY = {
     'Apply to vend at one or more nights. Each night has 40 spots. Fee is $40 per night. Tables, tents, and electricity available on request.',
   boothDetails: [
     'We will be providing our 8x8 booths for vendors to utilize. The booths are equipped with:',
-    '• A sunsail',
+    '• A tarp / sunsail coverage',
     '• A gridwall behind you for display',
-    '• A 6-foot foldable table with a black cloth',
-    '• One light',
+    '• Stringy lights',
     'Extra lighting is highly suggested - the brighter your booth, the more foot traffic.',
+    'PLEASE BRING YOUR OWN TABLE & CHAIRS.',
   ],
 }
