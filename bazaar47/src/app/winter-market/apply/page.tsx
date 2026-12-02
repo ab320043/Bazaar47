@@ -343,7 +343,11 @@ export default function WinterMarketApplyPage() {
                           <p className="font-bold">
                             You must bring your own tent, table, and display setup. We will not be able to provide an 8x8 booth or a table on these specific dates.
                           </p>
+                          
                         </div>
+                        <p className="font-host-grotesk font-black text-xl mb-2 pt-4 tracking-wide">
+                          Please apply below to be part of the market!
+                        </p>
                       </div>
                     </div>
                   </div>
