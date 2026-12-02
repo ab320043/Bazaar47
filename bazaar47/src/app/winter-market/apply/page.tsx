@@ -341,7 +341,7 @@ export default function WinterMarketApplyPage() {
                         <div className="bg-plaster text-poppy p-4 rounded-xl text-sm flex items-start gap-3 shadow-inner">
                           <Tent className="w-6 h-6 shrink-0 mt-0.5" />
                           <p className="font-bold">
-                            You must bring your own tent, table, and display setup. We will not be able to provide an 8x8 booth or a table on these specific dates.
+                            You must bring your own tent, table, lights, extension cords and display setup. We will not be able to provide an 8x8 booth or a table on these specific dates.
                           </p>
                           
                         </div>
