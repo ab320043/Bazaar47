@@ -16,8 +16,8 @@ export const CUSTOM_DATE_CAPACITIES: Record<string, number> = {
   '2026-12-05': 60, // Dec 5 gets 60 spots
   '2026-12-12': 60, // Dec 12 gets 60 spots
   '2026-12-19': 60, // Dec 19 gets 60 spots
-  '2026-12-26': 40, // Sat
-  '2027-01-02': 40, // Sat
+  '2026-12-26': 60, // Sat
+  '2027-01-02': 60, // Sat
 }
 
 // UPDATED: All other dates now get 40 spots

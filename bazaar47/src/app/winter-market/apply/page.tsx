@@ -1,13 +1,13 @@
 // app/winter-market/apply/page.tsx
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, Loader2, AlertCircle, CheckCircle2, Calendar,
-  CreditCard, Lock, Sparkles, MapPin, Check, ShieldCheck, Info
+  CreditCard, Lock, Sparkles, MapPin, Check, ShieldCheck, Info, Tent, AlertTriangle
 } from 'lucide-react'
 import { loadStripe } from '@stripe/stripe-js'
 import {
@@ -20,6 +20,9 @@ import {
 import type { WinterMarketAvailability } from '@/types/winter-market'
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
+
+// Add the dates that are "Sold Out" of Bazaar47's provided tents
+const BRING_YOUR_OWN_TENT_DATES = ['2026-12-05', '2026-12-12', '2026-12-19']
 
 function formatDayLabel(iso: string) {
   const d = new Date(`${iso}T12:00:00`)
@@ -103,6 +106,8 @@ export default function WinterMarketApplyPage() {
   const [loadingAvailability, setLoadingAvailability] = useState(true)
   const [selectedDates, setSelectedDates] = useState<string[]>([])
   
+  const disclaimerRef = useRef<HTMLDivElement>(null)
+  
   // Expanded Form State
   const [form, setForm] = useState({
     fullName: '',
@@ -116,10 +121,10 @@ export default function WinterMarketApplyPage() {
     products: '',
     pricePoints: '',
     portfolioLink: '',
-    soundSensitivity: 'no', // default
+    soundSensitivity: 'no',
     accessibilityNeeds: '',
-    consentHighlight: 'yes', // default
-    consentMedia: 'yes', // default
+    consentHighlight: 'yes',
+    consentMedia: 'yes',
     liabilityAgreement: false,
   })
   
@@ -144,12 +149,27 @@ export default function WinterMarketApplyPage() {
 
   const totalAmount = selectedDates.length * VENDOR_FEE_PER_DAY
 
+  const requiresOwnTent = selectedDates.some(date => BRING_YOUR_OWN_TENT_DATES.includes(date))
+
   const toggleDate = (iso: string) => {
     const a = availabilityByDate.get(iso)
-    if (a?.isFull) return
-    setSelectedDates((prev) =>
-      prev.includes(iso) ? prev.filter((d) => d !== iso) : [...prev, iso]
-    )
+    const isBYOTent = BRING_YOUR_OWN_TENT_DATES.includes(iso)
+    
+    if (a?.isFull && !isBYOTent) return // Block only if full AND not an override date
+    
+    setSelectedDates((prev) => {
+      const isCurrentlySelected = prev.includes(iso)
+      const newDates = isCurrentlySelected ? prev.filter((d) => d !== iso) : [...prev, iso]
+      
+      // Auto-scroll to disclaimer when a BYO Tent date is newly selected
+      if (!isCurrentlySelected && isBYOTent) {
+        setTimeout(() => {
+          disclaimerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }, 100)
+      }
+      
+      return newDates
+    })
   }
 
   const handleChange = (
@@ -254,7 +274,11 @@ export default function WinterMarketApplyPage() {
                     {availability.map((a) => {
                       const { weekday, date } = formatDayLabel(a.date)
                       const isSelected = selectedDates.includes(a.date)
-                      const disabled = a.isFull
+                      
+                      // It's disabled IF it's full AND NOT one of the BYO Tent days
+                      const isBYOTent = BRING_YOUR_OWN_TENT_DATES.includes(a.date)
+                      const disabled = a.isFull && !isBYOTent
+
                       return (
                         <button key={a.date} type="button" onClick={() => toggleDate(a.date)} disabled={disabled}
                           className={`relative text-left p-3 sm:p-4 rounded-2xl border-2 transition-all duration-200 overflow-hidden group ${disabled ? 'border-rosewood/10 bg-rosewood/5 opacity-60 cursor-not-allowed' : isSelected ? 'border-chartreuse bg-chartreuse shadow-md scale-[1.02]' : 'border-rosewood/10 bg-white hover:border-henna/40 hover:bg-henna/5'}`}
@@ -262,10 +286,11 @@ export default function WinterMarketApplyPage() {
                           {isSelected && <div className="absolute top-2 right-2 bg-grove text-chartreuse rounded-full p-0.5"><Check className="w-3 h-3" /></div>}
                           <p className={`font-host-grotesk text-[10px] uppercase tracking-wider font-bold ${isSelected ? 'text-grove/70' : 'text-rosewood/50'}`}>{weekday}</p>
                           <p className={`font-host-grotesk font-black text-lg ${isSelected ? 'text-grove' : 'text-rosewood'}`}>{date}</p>
+                          
                           <div className="mt-2 flex items-center gap-1.5">
-                            <span className={`inline-block w-1.5 h-1.5 rounded-full ${disabled ? 'bg-poppy' : isSelected ? 'bg-grove' : 'bg-chartreuse'}`} />
+                            <span className={`inline-block w-1.5 h-1.5 rounded-full ${disabled ? 'bg-poppy' : isSelected ? 'bg-grove' : isBYOTent && a.isFull ? 'bg-poppy' : 'bg-chartreuse'}`} />
                             <p className={`font-host-grotesk text-[11px] font-semibold ${isSelected ? 'text-grove/80' : disabled ? 'text-poppy' : 'text-rosewood/60'}`}>
-                              {disabled ? 'Sold Out' : `${a.spotsRemaining} left`}
+                              {disabled ? 'Sold Out' : isBYOTent && a.isFull ? 'BYO Tent' : `${a.spotsRemaining} left`}
                             </p>
                           </div>
                         </button>
@@ -289,6 +314,42 @@ export default function WinterMarketApplyPage() {
                 </div>
               </div>
             </div>
+
+            {/* DYNAMIC DISCLAIMER BANNER - MOVED HERE */}
+            <AnimatePresence>
+              {requiresOwnTent && (
+                <motion.div 
+                  ref={disclaimerRef}
+                  initial={{ opacity: 0, height: 0, scale: 0.95 }} 
+                  animate={{ opacity: 1, height: 'auto', scale: 1 }} 
+                  exit={{ opacity: 0, height: 0, scale: 0.95 }}
+                  className="overflow-hidden"
+                >
+                  <div className="bg-poppy text-plaster rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-poppy/30 relative">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-bl-full pointer-events-none" />
+                    <div className="flex items-start gap-4 relative z-10">
+                      <div className="bg-white text-poppy p-3 rounded-2xl shrink-0 shadow-sm">
+                        <AlertTriangle className="w-8 h-8" />
+                      </div>
+                      <div>
+                        <h3 className="font-host-grotesk font-black text-2xl mb-2 uppercase tracking-wide">
+                          ATTENTION: Bring Your Own Setup
+                        </h3>
+                        <p className="font-host-grotesk text-base leading-relaxed mb-4">
+                          You have selected a date where our Bazaar47 booths are sold out. You can still vend, but you must bring your own equipment.
+                        </p>
+                        <div className="bg-plaster text-poppy p-4 rounded-xl text-sm flex items-start gap-3 shadow-inner">
+                          <Tent className="w-6 h-6 shrink-0 mt-0.5" />
+                          <p className="font-bold">
+                            You must bring your own tent, table, and display setup. We will not be able to provide an 8x8 booth or a table on these specific dates.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Form Details */}
             <div className="bg-white rounded-3xl border-2 border-cypress/10 shadow-sm overflow-hidden">
