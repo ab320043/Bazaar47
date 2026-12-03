@@ -12,15 +12,14 @@ export const WINTER_MARKET_DATES = [
 
 // Set custom capacities per date. If a date isn't here, it falls back to the default below.
 export const CUSTOM_DATE_CAPACITIES: Record<string, number> = {
-  '2026-11-28': 50, // Nov 28 gets 50 spots
-  '2026-12-05': 60, // Dec 5 gets 60 spots
-  '2026-12-12': 60, // Dec 12 gets 60 spots
-  '2026-12-19': 60, // Dec 19 gets 60 spots
-  '2026-12-26': 60, // Sat
-  '2027-01-02': 60, // Sat
+  '2026-12-26': 60, // Dec 5 gets 70 spots
+  '2027-01-02': 60, // Dec 12 gets 70 spots
 }
 
-// UPDATED: All other dates now get 40 spots
+// Dates that are "Sold Out" of Bazaar47's provided tents, but vendors can still apply if they BYO.
+export const BRING_YOUR_OWN_TENT_DATES = ['2026-12-05', '2026-12-12', '2026-12-19']
+
+// All other dates get 40 spots
 export const DEFAULT_VENDOR_CAPACITY = 40 
 export const VENDOR_FEE_PER_DAY = 40
 export const VENUE_NAME = 'The Streatery'
@@ -28,15 +27,17 @@ export const VENUE_ADDRESS = '106 SW 1st Ave, Gainesville, FL 32601'
 export const MARKET_HOURS = '4:00 PM – 10:00 PM'
 export const HOLD_DURATION_MINUTES = 15
 
+// Force specific dates to show as completely Sold Out (no BYO exception)
 export const MANUAL_SOLD_OUT_DATES: string[] = [
-  '2026-11-21',
-  '2026-11-28', 
+  // '2026-11-21',
 ]
 
+// Helper function to get the capacity for a specific date
 export function getCapacityForDate(date: string): number {
   return CUSTOM_DATE_CAPACITIES[date] || DEFAULT_VENDOR_CAPACITY
 }
 
+// Helper to check if a date has passed (local time)
 export function isDatePassed(dateIso: string): boolean {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -47,12 +48,10 @@ export function isDatePassed(dateIso: string): boolean {
   return target < today
 }
 
+// Helper to check if a date is manually marked as sold out
 export function isDateManuallySoldOut(dateIso: string): boolean {
   return MANUAL_SOLD_OUT_DATES.includes(dateIso)
 }
-
-
-
 
 export const MARKET_COPY = {
   title: 'Downtown Winter Market',
@@ -67,10 +66,10 @@ export const MARKET_COPY = {
     'Apply to vend at one or more nights. Each night has 40 spots. Fee is $40 per night. Tables, tents, and electricity available on request.',
   boothDetails: [
     'We will be providing our 8x8 booths for vendors to utilize. The booths are equipped with:',
-    '• A tarp / sunsail coverage',
+    '• A sunsail',
     '• A gridwall behind you for display',
-    '• Stringy lights',
+    '• A 6-foot foldable table with a black cloth',
+    '• One light',
     'Extra lighting is highly suggested - the brighter your booth, the more foot traffic.',
-    'PLEASE BRING YOUR OWN TABLE & CHAIRS.',
   ],
 }

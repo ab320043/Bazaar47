@@ -12,6 +12,7 @@ import {
   getCapacityForDate,
   isDatePassed,
   isDateManuallySoldOut,
+  BRING_YOUR_OWN_TENT_DATES,
   VENDOR_FEE_PER_DAY,
   HOLD_DURATION_MINUTES,
 } from '@/data/winter-market'
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // 2. Block manually sold-out dates (the override)
+      // 2. Block manually sold-out dates (hard override)
       if (isDateManuallySoldOut(date)) {
         return NextResponse.json(
           { error: `Sorry, ${date} is sold out.` },
@@ -88,15 +89,19 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // 3. Standard capacity check
-      const taken = countOccupiedSpots(applications, date, now)
-      const dateCapacity = getCapacityForDate(date)
+      // 3. Standard capacity check WITH BYO TENT OVERRIDE
+      const isBYOTentDate = BRING_YOUR_OWN_TENT_DATES.includes(date)
       
-      if (taken >= dateCapacity) {
-        return NextResponse.json(
-          { error: `Sorry, ${date} is full. Please pick another date.` },
-          { status: 409 }
-        )
+      if (!isBYOTentDate) {
+        const taken = countOccupiedSpots(applications, date, now)
+        const dateCapacity = getCapacityForDate(date)
+        
+        if (taken >= dateCapacity) {
+          return NextResponse.json(
+            { error: `Sorry, ${date} is full. Please pick another date.` },
+            { status: 409 }
+          )
+        }
       }
     }
 

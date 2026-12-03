@@ -15,14 +15,11 @@ import {
 } from '@stripe/react-stripe-js'
 import overlay from '@/assets/newAssets/overlay.png'
 import {
-  VENDOR_FEE_PER_DAY, VENUE_NAME, MARKET_COPY
+  VENDOR_FEE_PER_DAY, VENUE_NAME, MARKET_COPY, BRING_YOUR_OWN_TENT_DATES
 } from '@/data/winter-market'
 import type { WinterMarketAvailability } from '@/types/winter-market'
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
-
-// Add the dates that are "Sold Out" of Bazaar47's provided tents
-const BRING_YOUR_OWN_TENT_DATES = ['2026-12-05', '2026-12-12', '2026-12-19']
 
 function formatDayLabel(iso: string) {
   const d = new Date(`${iso}T12:00:00`)
@@ -341,13 +338,9 @@ export default function WinterMarketApplyPage() {
                         <div className="bg-plaster text-poppy p-4 rounded-xl text-sm flex items-start gap-3 shadow-inner">
                           <Tent className="w-6 h-6 shrink-0 mt-0.5" />
                           <p className="font-bold">
-                            You must bring your own tent, table, lights, extension cords and display setup. We will not be able to provide an 8x8 booth or a table on these specific dates.
+                            You must bring your own tent, table, and display setup. We will not be able to provide an 8x8 booth, table, or electricity on these specific dates.
                           </p>
-                          
                         </div>
-                        <p className="font-host-grotesk font-black text-xl mb-2 pt-4 tracking-wide">
-                          Please apply below to be part of the market!
-                        </p>
                       </div>
                     </div>
                   </div>
