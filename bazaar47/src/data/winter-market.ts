@@ -30,6 +30,7 @@ export const HOLD_DURATION_MINUTES = 15
 // Force specific dates to show as completely Sold Out (no BYO exception)
 export const MANUAL_SOLD_OUT_DATES: string[] = [
   // '2026-11-21',
+  '2026-12-05'
 ]
 
 // Helper function to get the capacity for a specific date

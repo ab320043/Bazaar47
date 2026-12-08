@@ -4,10 +4,10 @@
 import { useState, useEffect, useCallback, useMemo, Fragment } from 'react'
 import {
   Calendar, Loader2, AlertCircle, RefreshCw, Download,
-  Undo2, Users, Trash2, X, AlertTriangle, ChevronDown, ChevronUp, Filter, Mail
+  Undo2, Users, Trash2, ChevronDown, ChevronUp, Filter, CheckCircle2, AlertTriangle, Tent
 } from 'lucide-react'
 import type { WinterMarketApplication } from '@/types/winter-market'
-import { WINTER_MARKET_DATES } from '@/data/winter-market'
+import { WINTER_MARKET_DATES, BRING_YOUR_OWN_TENT_DATES, getCapacityForDate } from '@/data/winter-market'
 
 interface Availability {
   date: string
@@ -27,12 +27,11 @@ export default function AdminWinterMarketPage() {
   const [availability, setAvailability] = useState<Availability[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [syncing, setSyncing] = useState(false)
-
   
   // Action states
   const [refunding, setRefunding] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [approvingId, setApprovingId] = useState<string | null>(null)
   const [deleteConfirmApp, setDeleteConfirmApp] = useState<WinterMarketApplication | null>(null)
 
   // Filter & Expand States
@@ -63,6 +62,20 @@ export default function AdminWinterMarketPage() {
     return () => window.clearTimeout(t)
   }, [fetchAll])
 
+  const handleManualApprove = async (app: WinterMarketApplication) => {
+    if (!confirm(`Mark ${app.fullName} as PAID? This will permanently lock their spots.`)) return
+    setApprovingId(app.id)
+    try {
+      const res = await fetch(`/api/admin/winter-market/${app.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentStatus: 'paid' }),
+      })
+      if (!res.ok) return alert('Failed to update status')
+      await fetchAll({ silent: true })
+    } catch { alert('Network error') } finally { setApprovingId(null) }
+  }
+
   const handleRefund = async (app: WinterMarketApplication) => {
     if (!confirm(`Refund $${app.totalPaid} to ${app.fullName}? The spot will be freed up.`)) return
     setRefunding(app.id)
@@ -87,65 +100,59 @@ export default function AdminWinterMarketPage() {
     } catch { alert('Network error while deleting') } finally { setDeletingId(null) }
   }
 
-
-   // Add this function under handleManualApprove
-  const handleSyncStripe = async () => {
-    if (!confirm('This will fetch recent successful payments from Stripe and mark them as PAID. Proceed?')) return
-    setSyncing(true)
-    try {
-      const res = await fetch('/api/admin/winter-market/sync', { method: 'POST' })
-      const data = await res.json()
-      
-      if (!res.ok) {
-        alert(data.error || 'Sync failed')
-        return
-      }
-      
-      alert(data.message)
-      await fetchAll({ silent: true })
-    } catch {
-      alert('Network error during sync')
-    } finally {
-      setSyncing(false)
-    }
-  }
-
   // Filter logic
   const filteredApplications = useMemo(() => {
     if (dateFilter === 'all') return applications
     return applications.filter(a => a.selectedDates.includes(dateFilter))
   }, [applications, dateFilter])
 
-  // CSV Export Logic (handles multi-date cleanly)
+  // CSV Export Logic
   const handleExport = () => {
-    const paid = filteredApplications.filter((a) => a.paymentStatus === 'paid')
+    if (filteredApplications.length === 0) return
     
     const headers = [
-      'Name', 'Preferred Name', 'Pronouns', 'Business Name',
+      'Payment Status', 'BYO Tent?', 'Name', 'Preferred Name', 'Pronouns', 'Business Name',
       'Email', 'Phone', 'Instagram', 'City', 'Products', 'Price Points',
       'Portfolio Link', 'Sound Sensitivity', 'Accessibility Needs', 
       'Consent Highlight', 'Consent Media', 'Dates', 'Amount Paid'
     ]
     
-    const rows = paid.map((a) => [
-      a.fullName,
-      a.preferredName || '',
-      a.pronouns || '',
-      a.businessName,
-      a.email,
-      a.phone,
-      a.instagram,
-      a.city,
-      a.products.replace(/\n/g, ' '),
-      a.pricePoints,
-      a.portfolioLink,
-      a.soundSensitivity,
-      a.accessibilityNeeds?.replace(/\n/g, ' ') || '',
-      a.consentHighlight,
-      a.consentMedia,
-      a.selectedDates.map(d => formatDate(d)).join(', '), // Comma separated for Excel
-      a.totalPaid?.toFixed(2) || '0.00',
-    ])
+    const rows = filteredApplications.map((a) => {
+      // Check if this specific app is a BYO Tent vendor
+      const isBYO = a.selectedDates.some(d => {
+        if (!BRING_YOUR_OWN_TENT_DATES.includes(d)) return false
+        // Find all paid apps for this date, sorted by oldest first
+        const paidAppsForDate = applications
+          .filter(app => app.paymentStatus === 'paid' && app.selectedDates.includes(d))
+          .sort((x, y) => new Date(x.createdAt).getTime() - new Date(y.createdAt).getTime())
+        
+        const index = paidAppsForDate.findIndex(app => app.id === a.id)
+        // If they are past the first 60 (or capacity), they are BYO
+        return index >= 60 
+      })
+
+      return [
+        a.paymentStatus.toUpperCase(),
+        isBYO ? 'YES' : 'NO',
+        a.fullName,
+        a.preferredName || '',
+        a.pronouns || '',
+        a.businessName,
+        a.email,
+        a.phone,
+        a.instagram,
+        a.city,
+        a.products.replace(/\n/g, ' '),
+        a.pricePoints,
+        a.portfolioLink,
+        a.soundSensitivity,
+        a.accessibilityNeeds?.replace(/\n/g, ' ') || '',
+        a.consentHighlight,
+        a.consentMedia,
+        a.selectedDates.map(d => formatDate(d)).join(', '),
+        a.totalPaid?.toFixed(2) || '0.00',
+      ]
+    })
     
     const csv = [headers, ...rows]
       .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
@@ -212,16 +219,12 @@ export default function AdminWinterMarketPage() {
             <button onClick={() => fetchAll()} className="bg-white text-rosewood/60 px-4 py-2 rounded-xl font-host-grotesk font-semibold text-sm flex items-center gap-2 shadow-sm hover:bg-white/80 transition-colors">
               <RefreshCw className="w-4 h-4" /> Refresh
             </button>
-            <button onClick={handleExport} className="bg-chartreuse text-grove px-4 py-2 rounded-xl font-host-grotesk font-semibold text-sm flex items-center gap-2 shadow-sm disabled:opacity-40 hover:bg-chartreuse/90 transition-colors">
-              <Download className="w-4 h-4" /> Export CSV
-            </button>
-             <button 
-              onClick={handleSyncStripe} 
-              disabled={syncing} 
-              className="bg-rosewood text-plaster px-4 py-2 rounded-xl font-host-grotesk font-semibold text-sm flex items-center gap-2 shadow-sm hover:bg-rosewood/90 transition-colors disabled:opacity-50"
+            <button 
+              onClick={handleExport} 
+              disabled={filteredApplications.length === 0} 
+              className="bg-chartreuse text-grove px-4 py-2 rounded-xl font-host-grotesk font-semibold text-sm flex items-center gap-2 shadow-sm disabled:opacity-40 hover:bg-chartreuse/90 transition-colors"
             >
-              {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} 
-              Sync Stripe
+              <Download className="w-4 h-4" /> Export CSV
             </button>
           </div>
         </div>
@@ -234,14 +237,18 @@ export default function AdminWinterMarketPage() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {availability.map((a) => {
               const pct = a.spotsTaken / a.spotsTotal
+              const isBYODate = BRING_YOUR_OWN_TENT_DATES.includes(a.date)
               return (
                 <div key={a.date} className={`p-3 rounded-xl border-2 ${a.spotsRemaining === 0 ? 'border-poppy/40 bg-poppy/5' : 'border-rosewood/10 bg-plaster/30'}`}>
-                  <p className="font-host-grotesk text-[10px] uppercase tracking-wider text-rosewood/50">{formatDate(a.date)}</p>
+                  <div className="flex items-center justify-between">
+                    <p className="font-host-grotesk text-[10px] uppercase tracking-wider text-rosewood/50">{formatDate(a.date)}</p>
+                    {isBYODate && <Tent className="w-3 h-3 text-poppy" />}
+                  </div>
                   <p className="font-host-grotesk font-bold text-rosewood text-lg">
                     {a.spotsRemaining} <span className="text-xs text-rosewood/40"> / {a.spotsTotal}</span>
                   </p>
                   <div className="h-1 bg-rosewood/10 rounded-full mt-1 overflow-hidden">
-                    <div className={`h-full ${a.spotsRemaining === 0 ? 'bg-poppy' : 'bg-chartreuse'}`} style={{ width: `${pct * 100}%` }} />
+                    <div className={`h-full ${a.spotsRemaining === 0 ? 'bg-poppy' : isBYODate ? 'bg-poppy/60' : 'bg-chartreuse'}`} style={{ width: `${pct * 100}%` }} />
                   </div>
                 </div>
               )
@@ -266,6 +273,19 @@ export default function AdminWinterMarketPage() {
               <tbody>
                 {filteredApplications.map((a) => {
                   const isExpanded = expandedId === a.id
+                  
+                  // Determine if this application has any BYO Tent dates
+                  const byoDates = a.selectedDates.filter(d => {
+                    if (!BRING_YOUR_OWN_TENT_DATES.includes(d)) return false
+                    // Find all paid apps for this date, sorted by oldest first
+                    const paidAppsForDate = applications
+                      .filter(app => app.paymentStatus === 'paid' && app.selectedDates.includes(d))
+                      .sort((x, y) => new Date(x.createdAt).getTime() - new Date(y.createdAt).getTime())
+                    
+                    const index = paidAppsForDate.findIndex(app => app.id === a.id)
+                    return index >= 60 // 60 is the "Sold Out" threshold for provided tents
+                  })
+
                   return (
                     <Fragment key={a.id}>
                       {/* Main Row */}
@@ -277,14 +297,26 @@ export default function AdminWinterMarketPage() {
                           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <p className="font-host-grotesk font-semibold text-rosewood text-sm">{a.fullName}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-host-grotesk font-semibold text-rosewood text-sm">{a.fullName}</p>
+                            {byoDates.length > 0 && (
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-poppy text-plaster flex items-center gap-1 shadow-sm">
+                                <Tent className="w-3 h-3" /> BYO Tent
+                              </span>
+                            )}
+                          </div>
                           <p className="font-host-grotesk text-xs text-rosewood/60">{a.businessName}</p>
                         </td>
                         <td className="px-4 py-3 align-top">
                           <div className="flex flex-wrap gap-1 max-w-[200px]">
-                            {a.selectedDates.map((d) => (
-                              <span key={d} className="text-[10px] font-semibold bg-chartreuse/15 text-cypress px-1.5 py-0.5 rounded-full">{formatDate(d)}</span>
-                            ))}
+                            {a.selectedDates.map((d) => {
+                              const isBYO = byoDates.includes(d)
+                              return (
+                                <span key={d} className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${isBYO ? 'bg-poppy/10 text-poppy border border-poppy/20' : 'bg-chartreuse/15 text-cypress'}`}>
+                                  {formatDate(d)}
+                                </span>
+                              )
+                            })}
                           </div>
                         </td>
                         <td className="px-4 py-3 align-top text-right font-host-grotesk text-sm font-semibold text-rosewood">
@@ -297,6 +329,12 @@ export default function AdminWinterMarketPage() {
                         </td>
                         <td className="px-4 py-3 align-top text-right">
                           <div className="flex items-center justify-end gap-3" onClick={(e) => e.stopPropagation()}>
+                            {a.paymentStatus === 'pending' && (
+                              <button onClick={() => handleManualApprove(a)} disabled={approvingId === a.id} className="text-xs font-host-grotesk text-chartreuse hover:text-cypress font-bold transition-colors flex items-center gap-1 disabled:opacity-50">
+                                {approvingId === a.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />} Force Paid
+                              </button>
+                            )}
+                            
                             {a.paymentStatus === 'paid' && (
                               <button onClick={() => handleRefund(a)} disabled={refunding === a.id} className="text-xs font-host-grotesk text-rosewood/50 hover:text-poppy transition-colors flex items-center gap-1 disabled:opacity-50">
                                 {refunding === a.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Undo2 className="w-3 h-3" />} Refund
@@ -305,18 +343,6 @@ export default function AdminWinterMarketPage() {
                             <button onClick={() => setDeleteConfirmApp(a)} className="text-xs font-host-grotesk text-rosewood/50 hover:text-poppy transition-colors flex items-center gap-1">
                               <Trash2 className="w-3 h-3" /> Delete
                             </button>
-                            <button onClick={async (e) => {
-                                e.stopPropagation(); // prevent row expand
-                                if(!confirm(`Resend confirmation email to ${a.email}?`)) return;
-                                await fetch('/api/send-winter-market-email', {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({ applicationId: a.id })
-                                });
-                                alert('Email sent!');
-                              }} className="text-xs font-host-grotesk text-rosewood/50 hover:text-chartreuse transition-colors flex items-center gap-1">
-                                <Mail className="w-3 h-3" /> Email
-                              </button>
                           </div>
                         </td>
                       </tr>

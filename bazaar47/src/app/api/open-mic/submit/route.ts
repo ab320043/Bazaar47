@@ -24,6 +24,16 @@ function normalizeOptionalUrl(v: unknown): string | undefined {
   }
 }
 
+function formatDateForMessage(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(y, (m || 1) - 1, d || 1)
+  return dt.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
 export async function POST(request: NextRequest) {
   try {
     if (!isSubmissionWindowOpen()) {
@@ -57,16 +67,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Artist name is required' }, { status: 400 })
     if (!isNonEmptyString(genre))
       return NextResponse.json({ error: 'Music genre is required' }, { status: 400 })
+    // NEW: Require Instagram handle
+    if (!isNonEmptyString(instagram))
+      return NextResponse.json({ error: 'Instagram handle is required' }, { status: 400 })
     if (!isValidEmail(email))
       return NextResponse.json({ error: 'A valid email is required' }, { status: 400 })
 
+    // ✅ FIXED: createSubmission expects (data, sessionIso)
     const result = await createSubmission(
       {
         fullName: fullName.trim(),
         artistName: artistName.trim(),
         genre: genre.trim(),
         musicLink: normalizeOptionalUrl(musicLink),
-        instagram: instagram?.trim() ? instagram.trim() : undefined,
+        instagram: instagram.trim(), // Guaranteed to be a string now
         email: email.trim().toLowerCase(),
         submittedAt: new Date().toISOString(),
         addedByAdmin: false,
@@ -84,6 +98,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // ✅ FIXED: Ensure we extract submission from the result object
     const submission = result.submission
 
     // Fire confirmation email (non-blocking)
@@ -116,14 +131,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     )
   }
-}
-
-function formatDateForMessage(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  const dt = new Date(y, (m || 1) - 1, d || 1)
-  return dt.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  })
 }
