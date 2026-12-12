@@ -75,16 +75,16 @@ export function Header() {
       href: '/events',
       sectionId: null,
     },
-    { 
-      label: 'Tickets', 
-      href: '/#tickets',
-      sectionId: 'tickets'
-    },
-    { 
-      label: 'Vendors', 
-      href: '/vendors',
-      sectionId: null
-    },
+    // { 
+    //   label: 'Tickets', 
+    //   href: '/#tickets',
+    //   sectionId: 'tickets'
+    // },
+    // { 
+    //   label: 'Vendors', 
+    //   href: '/vendors',
+    //   sectionId: null
+    // },
   ]
 
   return (

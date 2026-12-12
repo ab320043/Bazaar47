@@ -12,12 +12,13 @@ export const WINTER_MARKET_DATES = [
 
 // Set custom capacities per date. If a date isn't here, it falls back to the default below.
 export const CUSTOM_DATE_CAPACITIES: Record<string, number> = {
-  '2026-12-26': 60, // Dec 5 gets 70 spots
-  '2027-01-02': 60, // Dec 12 gets 70 spots
+  '2026-12-26': 60,
+  '2027-01-02': 60,
 }
 
 // Dates that are "Sold Out" of Bazaar47's provided tents, but vendors can still apply if they BYO.
-export const BRING_YOUR_OWN_TENT_DATES = ['2026-12-05', '2026-12-12', '2026-12-19']
+// UPDATED: Only Dec 19th is left for BYO Tents.
+export const BRING_YOUR_OWN_TENT_DATES = ['2026-12-19']
 
 // All other dates get 40 spots
 export const DEFAULT_VENDOR_CAPACITY = 40 
@@ -28,9 +29,12 @@ export const MARKET_HOURS = '4:00 PM – 10:00 PM'
 export const HOLD_DURATION_MINUTES = 15
 
 // Force specific dates to show as completely Sold Out (no BYO exception)
+// UPDATED: Added Nov 21, Nov 28, Dec 5, and Dec 12.
 export const MANUAL_SOLD_OUT_DATES: string[] = [
-  // '2026-11-21',
-  '2026-12-05'
+  '2026-11-21',
+  '2026-11-28',
+  '2026-12-05',
+  '2026-12-12',
 ]
 
 // Helper function to get the capacity for a specific date
