@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     if (!body.city?.trim()) return NextResponse.json({ error: 'City is required' }, { status: 400 })
     if (!body.products?.trim()) return NextResponse.json({ error: 'Products description is required' }, { status: 400 })
     if (!body.pricePoints?.trim()) return NextResponse.json({ error: 'Price points are required' }, { status: 400 })
-    
+
     if (body.portfolioLink?.trim() && !isValidUrl(body.portfolioLink)) {
       return NextResponse.json({ error: 'Please provide a valid URL for your portfolio' }, { status: 400 })
     }
@@ -71,9 +71,8 @@ export async function POST(request: NextRequest) {
     // ---- Capacity & Date Checks ----
     const applications = await getAllApplications()
     const now = Date.now()
-    
+
     for (const date of selectedDates) {
-      // 1. Block passed dates
       if (isDatePassed(date)) {
         return NextResponse.json(
           { error: `The date ${date} has already passed.` },
@@ -81,7 +80,6 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // 2. Block manually sold-out dates (hard override)
       if (isDateManuallySoldOut(date)) {
         return NextResponse.json(
           { error: `Sorry, ${date} is sold out.` },
@@ -89,13 +87,10 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // 3. Standard capacity check WITH BYO TENT OVERRIDE
       const isBYOTentDate = BRING_YOUR_OWN_TENT_DATES.includes(date)
-      
       if (!isBYOTentDate) {
         const taken = countOccupiedSpots(applications, date, now)
         const dateCapacity = getCapacityForDate(date)
-        
         if (taken >= dateCapacity) {
           return NextResponse.json(
             { error: `Sorry, ${date} is full. Please pick another date.` },
@@ -104,6 +99,12 @@ export async function POST(request: NextRequest) {
         }
       }
     }
+
+    // Determine if this application is a BYO Tent signup.
+    // True if ANY selected date is on the BYO list.
+    const bringYourOwnTent = selectedDates.some(d =>
+      BRING_YOUR_OWN_TENT_DATES.includes(d)
+    )
 
     // ---- Create Pending Application ----
     const holdExpiresAt = new Date(now + HOLD_DURATION_MINUTES * 60 * 1000).toISOString()
@@ -125,6 +126,7 @@ export async function POST(request: NextRequest) {
       consentHighlight: body.consentHighlight,
       consentMedia: body.consentMedia,
       liabilityAgreement: body.liabilityAgreement,
+      bringYourOwnTent,
       selectedDates,
       paymentStatus: 'pending',
       holdExpiresAt,

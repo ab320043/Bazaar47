@@ -4,10 +4,10 @@
 import { useState, useEffect, useCallback, useMemo, Fragment } from 'react'
 import {
   Calendar, Loader2, AlertCircle, RefreshCw, Download,
-  Undo2, Users, Trash2, ChevronDown, ChevronUp, Filter, CheckCircle2, AlertTriangle, Tent
+  Undo2, Users, Trash2, AlertTriangle, ChevronDown, ChevronUp, Filter, CheckCircle2, Tent
 } from 'lucide-react'
 import type { WinterMarketApplication } from '@/types/winter-market'
-import { WINTER_MARKET_DATES, BRING_YOUR_OWN_TENT_DATES, getCapacityForDate } from '@/data/winter-market'
+import { WINTER_MARKET_DATES, BRING_YOUR_OWN_TENT_DATES } from '@/data/winter-market'
 
 interface Availability {
   date: string
@@ -21,13 +21,30 @@ function formatDate(iso: string): string {
     weekday: 'short', month: 'short', day: 'numeric',
   })
 }
+const HISTORICAL_BYO_DATES = [
+  '2026-12-05',
+  '2026-12-12',
+  '2026-12-19',
+]
+
+// Is this application a BYO Tent vendor?
+// Primary: the persisted flag. Fallback (for legacy rows created before
+// the flag existed): infer from any selected date being on the BYO list.
+function isBYOApplication(app: WinterMarketApplication): boolean {
+  if (typeof app.bringYourOwnTent === 'boolean') {
+    return app.bringYourOwnTent
+  }
+  return app.selectedDates.some(d => HISTORICAL_BYO_DATES.includes(d))
+}
+
+type BYOFilter = 'all' | 'byo' | 'provided'
 
 export default function AdminWinterMarketPage() {
   const [applications, setApplications] = useState<WinterMarketApplication[]>([])
   const [availability, setAvailability] = useState<Availability[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  
+
   // Action states
   const [refunding, setRefunding] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -36,6 +53,7 @@ export default function AdminWinterMarketPage() {
 
   // Filter & Expand States
   const [dateFilter, setDateFilter] = useState<string>('all')
+  const [byoFilter, setByoFilter] = useState<BYOFilter>('all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const fetchAll = useCallback(async (opts?: { silent?: boolean }) => {
@@ -100,37 +118,32 @@ export default function AdminWinterMarketPage() {
     } catch { alert('Network error while deleting') } finally { setDeletingId(null) }
   }
 
-  // Filter logic
+  // Combined filter logic (date + BYO)
   const filteredApplications = useMemo(() => {
-    if (dateFilter === 'all') return applications
-    return applications.filter(a => a.selectedDates.includes(dateFilter))
-  }, [applications, dateFilter])
+    return applications.filter(a => {
+      if (dateFilter !== 'all' && !a.selectedDates.includes(dateFilter)) return false
+      if (byoFilter !== 'all') {
+        const byo = isBYOApplication(a)
+        if (byoFilter === 'byo' && !byo) return false
+        if (byoFilter === 'provided' && byo) return false
+      }
+      return true
+    })
+  }, [applications, dateFilter, byoFilter])
 
   // CSV Export Logic
   const handleExport = () => {
     if (filteredApplications.length === 0) return
-    
+
     const headers = [
       'Payment Status', 'BYO Tent?', 'Name', 'Preferred Name', 'Pronouns', 'Business Name',
       'Email', 'Phone', 'Instagram', 'City', 'Products', 'Price Points',
-      'Portfolio Link', 'Sound Sensitivity', 'Accessibility Needs', 
+      'Portfolio Link', 'Sound Sensitivity', 'Accessibility Needs',
       'Consent Highlight', 'Consent Media', 'Dates', 'Amount Paid'
     ]
-    
-    const rows = filteredApplications.map((a) => {
-      // Check if this specific app is a BYO Tent vendor
-      const isBYO = a.selectedDates.some(d => {
-        if (!BRING_YOUR_OWN_TENT_DATES.includes(d)) return false
-        // Find all paid apps for this date, sorted by oldest first
-        const paidAppsForDate = applications
-          .filter(app => app.paymentStatus === 'paid' && app.selectedDates.includes(d))
-          .sort((x, y) => new Date(x.createdAt).getTime() - new Date(y.createdAt).getTime())
-        
-        const index = paidAppsForDate.findIndex(app => app.id === a.id)
-        // If they are past the first 60 (or capacity), they are BYO
-        return index >= 60 
-      })
 
+    const rows = filteredApplications.map((a) => {
+      const isBYO = isBYOApplication(a)
       return [
         a.paymentStatus.toUpperCase(),
         isBYO ? 'YES' : 'NO',
@@ -153,11 +166,11 @@ export default function AdminWinterMarketPage() {
         a.totalPaid?.toFixed(2) || '0.00',
       ]
     })
-    
+
     const csv = [headers, ...rows]
       .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
       .join('\n')
-      
+
     const blob = new Blob([csv], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -183,11 +196,12 @@ export default function AdminWinterMarketPage() {
 
   const paid = filteredApplications.filter((a) => a.paymentStatus === 'paid')
   const totalRevenue = paid.reduce((s, a) => s + (a.totalPaid || 0), 0)
+  const byoCount = applications.filter(isBYOApplication).length
 
   return (
     <div className="min-h-screen bg-plaster p-4 md:p-6 lg:p-10 relative">
       <div className="max-w-7xl mx-auto">
-        
+
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
@@ -197,9 +211,14 @@ export default function AdminWinterMarketPage() {
             </h1>
             <p className="font-host-grotesk text-rosewood/50 text-sm mt-1">
               {filteredApplications.length} filtered · {paid.length} paid · ${totalRevenue.toFixed(2)} revenue
+              {byoCount > 0 && (
+                <span className="ml-2 inline-flex items-center gap-1 text-poppy font-semibold">
+                  · <Tent className="w-3 h-3" /> {byoCount} BYO Tent
+                </span>
+              )}
             </p>
           </div>
-          
+
           <div className="flex flex-wrap gap-2 items-center">
             {/* Date Filter */}
             <div className="relative">
@@ -216,12 +235,33 @@ export default function AdminWinterMarketPage() {
               </select>
             </div>
 
+            {/* BYO Filter */}
+            <div className="flex bg-white rounded-xl p-1 border border-rosewood/10 shadow-sm">
+              {([
+                ['all', 'All'],
+                ['byo', 'BYO Tent'],
+                ['provided', 'Provided'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setByoFilter(key)}
+                  className={`px-3 py-1.5 rounded-lg font-host-grotesk font-semibold text-xs transition-all ${
+                    byoFilter === key
+                      ? 'bg-rosewood text-plaster'
+                      : 'text-rosewood/60 hover:text-rosewood'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
             <button onClick={() => fetchAll()} className="bg-white text-rosewood/60 px-4 py-2 rounded-xl font-host-grotesk font-semibold text-sm flex items-center gap-2 shadow-sm hover:bg-white/80 transition-colors">
               <RefreshCw className="w-4 h-4" /> Refresh
             </button>
-            <button 
-              onClick={handleExport} 
-              disabled={filteredApplications.length === 0} 
+            <button
+              onClick={handleExport}
+              disabled={filteredApplications.length === 0}
               className="bg-chartreuse text-grove px-4 py-2 rounded-xl font-host-grotesk font-semibold text-sm flex items-center gap-2 shadow-sm disabled:opacity-40 hover:bg-chartreuse/90 transition-colors"
             >
               <Download className="w-4 h-4" /> Export CSV
@@ -237,18 +277,14 @@ export default function AdminWinterMarketPage() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {availability.map((a) => {
               const pct = a.spotsTaken / a.spotsTotal
-              const isBYODate = BRING_YOUR_OWN_TENT_DATES.includes(a.date)
               return (
                 <div key={a.date} className={`p-3 rounded-xl border-2 ${a.spotsRemaining === 0 ? 'border-poppy/40 bg-poppy/5' : 'border-rosewood/10 bg-plaster/30'}`}>
-                  <div className="flex items-center justify-between">
-                    <p className="font-host-grotesk text-[10px] uppercase tracking-wider text-rosewood/50">{formatDate(a.date)}</p>
-                    {isBYODate && <Tent className="w-3 h-3 text-poppy" />}
-                  </div>
+                  <p className="font-host-grotesk text-[10px] uppercase tracking-wider text-rosewood/50">{formatDate(a.date)}</p>
                   <p className="font-host-grotesk font-bold text-rosewood text-lg">
                     {a.spotsRemaining} <span className="text-xs text-rosewood/40"> / {a.spotsTotal}</span>
                   </p>
                   <div className="h-1 bg-rosewood/10 rounded-full mt-1 overflow-hidden">
-                    <div className={`h-full ${a.spotsRemaining === 0 ? 'bg-poppy' : isBYODate ? 'bg-poppy/60' : 'bg-chartreuse'}`} style={{ width: `${pct * 100}%` }} />
+                    <div className={`h-full ${a.spotsRemaining === 0 ? 'bg-poppy' : 'bg-chartreuse'}`} style={{ width: `${pct * 100}%` }} />
                   </div>
                 </div>
               )
@@ -273,23 +309,12 @@ export default function AdminWinterMarketPage() {
               <tbody>
                 {filteredApplications.map((a) => {
                   const isExpanded = expandedId === a.id
-                  
-                  // Determine if this application has any BYO Tent dates
-                  const byoDates = a.selectedDates.filter(d => {
-                    if (!BRING_YOUR_OWN_TENT_DATES.includes(d)) return false
-                    // Find all paid apps for this date, sorted by oldest first
-                    const paidAppsForDate = applications
-                      .filter(app => app.paymentStatus === 'paid' && app.selectedDates.includes(d))
-                      .sort((x, y) => new Date(x.createdAt).getTime() - new Date(y.createdAt).getTime())
-                    
-                    const index = paidAppsForDate.findIndex(app => app.id === a.id)
-                    return index >= 60 // 60 is the "Sold Out" threshold for provided tents
-                  })
+                  const byo = isBYOApplication(a)
 
                   return (
                     <Fragment key={a.id}>
                       {/* Main Row */}
-                      <tr 
+                      <tr
                         onClick={() => setExpandedId(isExpanded ? null : a.id)}
                         className={`border-t border-rosewood/5 hover:bg-plaster/20 cursor-pointer transition-colors ${isExpanded ? 'bg-plaster/10' : ''}`}
                       >
@@ -299,7 +324,7 @@ export default function AdminWinterMarketPage() {
                         <td className="px-4 py-3 align-top">
                           <div className="flex items-center gap-2">
                             <p className="font-host-grotesk font-semibold text-rosewood text-sm">{a.fullName}</p>
-                            {byoDates.length > 0 && (
+                            {byo && (
                               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-poppy text-plaster flex items-center gap-1 shadow-sm">
                                 <Tent className="w-3 h-3" /> BYO Tent
                               </span>
@@ -310,9 +335,17 @@ export default function AdminWinterMarketPage() {
                         <td className="px-4 py-3 align-top">
                           <div className="flex flex-wrap gap-1 max-w-[200px]">
                             {a.selectedDates.map((d) => {
-                              const isBYO = byoDates.includes(d)
+                              // Highlight dates that were BYO dates
+                              const isBYODate = BRING_YOUR_OWN_TENT_DATES.includes(d)
                               return (
-                                <span key={d} className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${isBYO ? 'bg-poppy/10 text-poppy border border-poppy/20' : 'bg-chartreuse/15 text-cypress'}`}>
+                                <span
+                                  key={d}
+                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                                    isBYODate
+                                      ? 'bg-poppy/10 text-poppy border border-poppy/20'
+                                      : 'bg-chartreuse/15 text-cypress'
+                                  }`}
+                                >
                                   {formatDate(d)}
                                 </span>
                               )
@@ -334,7 +367,7 @@ export default function AdminWinterMarketPage() {
                                 {approvingId === a.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />} Force Paid
                               </button>
                             )}
-                            
+
                             {a.paymentStatus === 'paid' && (
                               <button onClick={() => handleRefund(a)} disabled={refunding === a.id} className="text-xs font-host-grotesk text-rosewood/50 hover:text-poppy transition-colors flex items-center gap-1 disabled:opacity-50">
                                 {refunding === a.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Undo2 className="w-3 h-3" />} Refund
@@ -368,7 +401,12 @@ export default function AdminWinterMarketPage() {
                                 <div className="space-y-2 text-sm font-host-grotesk text-rosewood/80">
                                   <p><strong>Products:</strong> {a.products}</p>
                                   <p><strong>Price Points:</strong> {a.pricePoints}</p>
-                                  <p><strong>Portfolio:</strong> <a href={a.portfolioLink} target="_blank" rel="noopener noreferrer" className="text-cypress hover:underline">View Link</a></p>
+                                  <p><strong>Portfolio:</strong> {a.portfolioLink ? <a href={a.portfolioLink} target="_blank" rel="noopener noreferrer" className="text-cypress hover:underline">View Link</a> : '—'}</p>
+                                  {byo && (
+                                    <p className="text-poppy font-semibold flex items-center gap-1">
+                                      <Tent className="w-4 h-4" /> Brings own tent/table/setup
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                               <div>

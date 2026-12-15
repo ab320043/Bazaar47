@@ -24,7 +24,14 @@ export interface WinterMarketApplication {
   consentHighlight: string
   consentMedia: string
   liabilityAgreement: boolean
-  
+
+  /**
+   * True if this vendor signed up for a "Bring Your Own Tent" date
+   * (i.e. a date where Bazaar47's provided booths were already sold out).
+   * Persisted at submission time so admins can always tell who is BYO.
+   */
+  bringYourOwnTent?: boolean
+
   selectedDates: string[]
   paymentStatus: WinterMarketPaymentStatus
   stripePaymentIntentId?: string
