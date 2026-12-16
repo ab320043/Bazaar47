@@ -2,7 +2,8 @@
 import { Hero } from '@/app/components/hero/hero'
 // import { TourSection } from '@/app/components/tour/tour-section'
 import { About } from '@/app/components/About/index'
-import { WinterMarketSection } from '@/app/components/winter-market/winter-market-section'  // NEW
+import { WinterMarketSection } from '@/app/components/winter-market/winter-market-section'
+import { NyePartySection } from '@/app/components/nye-party/nye-party-section'
 import { OpenMicSection } from '@/app/components/open-mic/open-mic-section'
 
 export default function HomePage() {
@@ -10,7 +11,8 @@ export default function HomePage() {
     <>
       <Hero />
       <section id="about"><About /></section>
-      <WinterMarketSection />   {/* NEW */}
+      <section id="nye-party"><NyePartySection /></section>
+      <WinterMarketSection />
       <OpenMicSection />
       {/* <section id="tickets"><TourSection /></section> */}
     </>

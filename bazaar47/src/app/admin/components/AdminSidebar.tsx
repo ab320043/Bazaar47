@@ -15,9 +15,9 @@ import {
   ChevronDown,
   ChevronRight,
   FolderOpen,
-  UsersRound,
   Clock,
   Snowflake,
+  PartyPopper,
 } from 'lucide-react'
 import { LogoutButton } from './LogoutButton'
 
@@ -67,6 +67,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: CalendarDays,
       },
       { href: '/admin/winter-market', label: 'Winter Market', icon: Snowflake },
+      { href: '/admin/nye-party', label: 'NYE Party', icon: PartyPopper },
     ],
   },
   {
