@@ -10,23 +10,13 @@ export const WINTER_MARKET_DATES = [
   '2027-01-02', // Sat
 ] as const
 
-// Set custom capacities per date. If a date isn't here, it falls back to the default below.
 export const CUSTOM_DATE_CAPACITIES: Record<string, number> = {
   '2026-12-26': 60,
   '2027-01-02': 60,
 }
 
-// Dates that are "Sold Out" of Bazaar47's provided tents, but vendors can still apply if they BYO.
-// UPDATED: All dates are now sold out, so no BYO Tent overrides are active.
-export const BRING_YOUR_OWN_TENT_DATES: string[] = []
-
-// All other dates get 40 spots
-export const DEFAULT_VENDOR_CAPACITY = 40 
-export const VENDOR_FEE_PER_DAY = 40
-export const VENUE_NAME = 'The Streatery'
-export const VENUE_ADDRESS = '106 SW 1st Ave, Gainesville, FL 32601'
-export const MARKET_HOURS = '4:00 PM – 10:00 PM'
-export const HOLD_DURATION_MINUTES = 15
+// Dates that had a BYO Tent phase after the provided booths sold out.
+export const BRING_YOUR_OWN_TENT_DATES: string[] = ['2026-12-19']
 
 // Force specific dates to show as completely Sold Out (no BYO exception)
 export const MANUAL_SOLD_OUT_DATES: string[] = [
@@ -37,23 +27,31 @@ export const MANUAL_SOLD_OUT_DATES: string[] = [
   '2026-12-19',
 ]
 
-// Helper function to get the capacity for a specific date
+// Number of provided booths available per date before BYO kicks in.
+// Dec 19th: 60 provided booths, anything after that is BYO.
+export const PROVIDED_BOOTH_CUTOFF: Record<string, number> = {
+  '2026-12-19': 60,
+}
+
+export const DEFAULT_VENDOR_CAPACITY = 40
+export const VENDOR_FEE_PER_DAY = 40
+export const VENUE_NAME = 'The Streatery'
+export const VENUE_ADDRESS = '106 SW 1st Ave, Gainesville, FL 32601'
+export const MARKET_HOURS = '4:00 PM – 10:00 PM'
+export const HOLD_DURATION_MINUTES = 15
+
 export function getCapacityForDate(date: string): number {
   return CUSTOM_DATE_CAPACITIES[date] || DEFAULT_VENDOR_CAPACITY
 }
 
-// Helper to check if a date has passed (local time)
 export function isDatePassed(dateIso: string): boolean {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  
   const target = new Date(`${dateIso}T12:00:00`)
   target.setHours(0, 0, 0, 0)
-  
   return target < today
 }
 
-// Helper to check if a date is manually marked as sold out
 export function isDateManuallySoldOut(dateIso: string): boolean {
   return MANUAL_SOLD_OUT_DATES.includes(dateIso)
 }

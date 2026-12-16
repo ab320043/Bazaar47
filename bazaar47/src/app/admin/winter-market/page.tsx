@@ -7,7 +7,11 @@ import {
   Undo2, Users, Trash2, AlertTriangle, ChevronDown, ChevronUp, Filter, CheckCircle2, Tent
 } from 'lucide-react'
 import type { WinterMarketApplication } from '@/types/winter-market'
-import { WINTER_MARKET_DATES, BRING_YOUR_OWN_TENT_DATES } from '@/data/winter-market'
+import {
+  WINTER_MARKET_DATES,
+  BRING_YOUR_OWN_TENT_DATES,
+  PROVIDED_BOOTH_CUTOFF,
+} from '@/data/winter-market'
 
 interface Availability {
   date: string
@@ -21,20 +25,28 @@ function formatDate(iso: string): string {
     weekday: 'short', month: 'short', day: 'numeric',
   })
 }
-const HISTORICAL_BYO_DATES = [
-  '2026-12-05',
-  '2026-12-12',
-  '2026-12-19',
-]
 
-// Is this application a BYO Tent vendor?
-// Primary: the persisted flag. Fallback (for legacy rows created before
-// the flag existed): infer from any selected date being on the BYO list.
-function isBYOApplication(app: WinterMarketApplication): boolean {
-  if (typeof app.bringYourOwnTent === 'boolean') {
-    return app.bringYourOwnTent
+// We'll compute the set of BYO application IDs dynamically from the list.
+function computeBYOIds(applications: WinterMarketApplication[]): Set<string> {
+  const byoIds = new Set<string>()
+
+  for (const date of Object.keys(PROVIDED_BOOTH_CUTOFF)) {
+    const cutoff = PROVIDED_BOOTH_CUTOFF[date]
+
+    // All applications that include this date and are paid (or pending? we'll use paid + active pending)
+    // Sort oldest -> newest by createdAt
+    const forDate = applications
+      .filter((a) => a.selectedDates.includes(date))
+      .filter((a) => a.paymentStatus === 'paid' || a.paymentStatus === 'pending')
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+
+    // First `cutoff` are provided booths; the rest are BYO
+    for (let i = cutoff; i < forDate.length; i++) {
+      byoIds.add(forDate[i].id)
+    }
   }
-  return app.selectedDates.some(d => HISTORICAL_BYO_DATES.includes(d))
+
+  return byoIds
 }
 
 type BYOFilter = 'all' | 'byo' | 'provided'
@@ -45,13 +57,11 @@ export default function AdminWinterMarketPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // Action states
   const [refunding, setRefunding] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [approvingId, setApprovingId] = useState<string | null>(null)
   const [deleteConfirmApp, setDeleteConfirmApp] = useState<WinterMarketApplication | null>(null)
 
-  // Filter & Expand States
   const [dateFilter, setDateFilter] = useState<string>('all')
   const [byoFilter, setByoFilter] = useState<BYOFilter>('all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -79,6 +89,9 @@ export default function AdminWinterMarketPage() {
     const t = window.setTimeout(() => void fetchAll(), 0)
     return () => window.clearTimeout(t)
   }, [fetchAll])
+
+  // Compute BYO IDs dynamically
+  const byoIds = useMemo(() => computeBYOIds(applications), [applications])
 
   const handleManualApprove = async (app: WinterMarketApplication) => {
     if (!confirm(`Mark ${app.fullName} as PAID? This will permanently lock their spots.`)) return
@@ -118,20 +131,18 @@ export default function AdminWinterMarketPage() {
     } catch { alert('Network error while deleting') } finally { setDeletingId(null) }
   }
 
-  // Combined filter logic (date + BYO)
   const filteredApplications = useMemo(() => {
     return applications.filter(a => {
       if (dateFilter !== 'all' && !a.selectedDates.includes(dateFilter)) return false
       if (byoFilter !== 'all') {
-        const byo = isBYOApplication(a)
+        const byo = byoIds.has(a.id)
         if (byoFilter === 'byo' && !byo) return false
         if (byoFilter === 'provided' && byo) return false
       }
       return true
     })
-  }, [applications, dateFilter, byoFilter])
+  }, [applications, dateFilter, byoFilter, byoIds])
 
-  // CSV Export Logic
   const handleExport = () => {
     if (filteredApplications.length === 0) return
 
@@ -143,7 +154,7 @@ export default function AdminWinterMarketPage() {
     ]
 
     const rows = filteredApplications.map((a) => {
-      const isBYO = isBYOApplication(a)
+      const isBYO = byoIds.has(a.id)
       return [
         a.paymentStatus.toUpperCase(),
         isBYO ? 'YES' : 'NO',
@@ -196,13 +207,12 @@ export default function AdminWinterMarketPage() {
 
   const paid = filteredApplications.filter((a) => a.paymentStatus === 'paid')
   const totalRevenue = paid.reduce((s, a) => s + (a.totalPaid || 0), 0)
-  const byoCount = applications.filter(isBYOApplication).length
+  const byoCount = byoIds.size
 
   return (
     <div className="min-h-screen bg-plaster p-4 md:p-6 lg:p-10 relative">
       <div className="max-w-7xl mx-auto">
 
-        {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
             <h1 className="font-host-grotesk font-bold text-3xl text-rosewood flex items-center gap-2">
@@ -220,7 +230,6 @@ export default function AdminWinterMarketPage() {
           </div>
 
           <div className="flex flex-wrap gap-2 items-center">
-            {/* Date Filter */}
             <div className="relative">
               <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rosewood/40" />
               <select
@@ -235,7 +244,6 @@ export default function AdminWinterMarketPage() {
               </select>
             </div>
 
-            {/* BYO Filter */}
             <div className="flex bg-white rounded-xl p-1 border border-rosewood/10 shadow-sm">
               {([
                 ['all', 'All'],
@@ -269,7 +277,6 @@ export default function AdminWinterMarketPage() {
           </div>
         </div>
 
-        {/* Availability grid */}
         <div className="bg-white rounded-2xl border border-rosewood/5 shadow-sm p-5 mb-6">
           <h2 className="font-host-grotesk font-bold text-lg text-rosewood mb-3 flex items-center gap-2">
             <Users className="w-5 h-5" /> Spots Remaining
@@ -292,7 +299,6 @@ export default function AdminWinterMarketPage() {
           </div>
         </div>
 
-        {/* Applications Table */}
         <div className="bg-white rounded-2xl border border-rosewood/5 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -309,11 +315,10 @@ export default function AdminWinterMarketPage() {
               <tbody>
                 {filteredApplications.map((a) => {
                   const isExpanded = expandedId === a.id
-                  const byo = isBYOApplication(a)
+                  const byo = byoIds.has(a.id)
 
                   return (
                     <Fragment key={a.id}>
-                      {/* Main Row */}
                       <tr
                         onClick={() => setExpandedId(isExpanded ? null : a.id)}
                         className={`border-t border-rosewood/5 hover:bg-plaster/20 cursor-pointer transition-colors ${isExpanded ? 'bg-plaster/10' : ''}`}
@@ -335,8 +340,7 @@ export default function AdminWinterMarketPage() {
                         <td className="px-4 py-3 align-top">
                           <div className="flex flex-wrap gap-1 max-w-[200px]">
                             {a.selectedDates.map((d) => {
-                              // Highlight dates that were BYO dates
-                              const isBYODate = BRING_YOUR_OWN_TENT_DATES.includes(d)
+                              const isBYODate = byo && BRING_YOUR_OWN_TENT_DATES.includes(d)
                               return (
                                 <span
                                   key={d}
@@ -380,7 +384,6 @@ export default function AdminWinterMarketPage() {
                         </td>
                       </tr>
 
-                      {/* Expanded Details Row */}
                       {isExpanded && (
                         <tr className="bg-plaster/20 border-b border-rosewood/5">
                           <td colSpan={6} className="px-8 py-6">
@@ -444,7 +447,6 @@ export default function AdminWinterMarketPage() {
         </div>
       </div>
 
-      {/* Delete Confirmation Modal */}
       {deleteConfirmApp && (
         <div className="fixed inset-0 z-50 bg-rosewood/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
