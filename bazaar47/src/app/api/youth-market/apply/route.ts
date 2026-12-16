@@ -7,7 +7,6 @@ import {
   updateYouthApplication,
 } from '@/lib/storage/youth-market'
 import {
-  YOUTH_MARKET_DATE,
   YOUTH_MAX_BOOTHS,
   YOUTH_PRICING,
   YOUTH_HOLD_MINUTES,
@@ -35,7 +34,6 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as YouthMarketPayload
 
-    // ---- Validate ----
     if (!body.fullName?.trim()) return NextResponse.json({ error: 'Full name is required' }, { status: 400 })
     if (!body.businessName?.trim()) return NextResponse.json({ error: 'Business name is required' }, { status: 400 })
     if (!body.phone?.trim()) return NextResponse.json({ error: 'Phone is required' }, { status: 400 })
@@ -51,17 +49,16 @@ export async function POST(request: NextRequest) {
     if (!body.age || body.age < 5 || body.age > 25) {
       return NextResponse.json({ error: 'Please enter a valid age' }, { status: 400 })
     }
-    if (!body.liabilityAgreement) {
-      return NextResponse.json({ error: 'You must agree to the liability waiver' }, { status: 400 })
-    }
+    if (!body.consentHighlight) return NextResponse.json({ error: 'Highlight consent is required' }, { status: 400 })
+    if (!body.consentMedia) return NextResponse.json({ error: 'Media consent is required' }, { status: 400 })
+    if (!body.liabilityAgreement) return NextResponse.json({ error: 'You must agree to the liability waiver' }, { status: 400 })
     if (body.portfolioLink?.trim() && !isValidUrl(body.portfolioLink)) {
       return NextResponse.json({ error: 'Please provide a valid portfolio URL' }, { status: 400 })
     }
 
-    // ---- Capacity Check ----
     const applications = await getAllYouthApplications()
     const now = Date.now()
-    const activePendingCount = applications.filter((a) => {
+    const activeCount = applications.filter((a) => {
       if (a.paymentStatus === 'paid') return true
       if (a.paymentStatus === 'pending' && a.holdExpiresAt) {
         return new Date(a.holdExpiresAt).getTime() > now
@@ -69,21 +66,19 @@ export async function POST(request: NextRequest) {
       return false
     }).length
 
-    if (activePendingCount >= YOUTH_MAX_BOOTHS) {
+    if (activeCount >= YOUTH_MAX_BOOTHS) {
       return NextResponse.json(
         { error: 'Sorry, youth vendor booths for Dec 26 are currently full.' },
         { status: 409 }
       )
     }
 
-    // ---- Determine Price ----
     const priceInfo = YOUTH_PRICING[body.gradeLevel]
     const amountCents = priceInfo.price * 100
     const holdExpiresAt = new Date(
       now + YOUTH_HOLD_MINUTES * 60 * 1000
     ).toISOString()
 
-    // ---- Create Pending Application ----
     const application = await createYouthApplication({
       fullName: body.fullName.trim(),
       preferredName: body.preferredName?.trim() || undefined,
@@ -101,17 +96,16 @@ export async function POST(request: NextRequest) {
       portfolioLink: body.portfolioLink?.trim() || undefined,
       parentGuardianName: body.parentGuardianName?.trim() || undefined,
       parentGuardianPhone: body.parentGuardianPhone?.trim() || undefined,
-      needsTable: !!body.needsTable,
-      needsTent: !!body.needsTent,
       needsElectricity: !!body.needsElectricity,
       needsExtensionCord: !!body.needsExtensionCord,
+      consentHighlight: body.consentHighlight,
+      consentMedia: body.consentMedia,
       liabilityAgreement: body.liabilityAgreement,
       paymentStatus: 'pending',
       holdExpiresAt,
       totalPaid: priceInfo.price,
     })
 
-    // ---- Create Stripe Intent ----
     const paymentIntent = await stripe.paymentIntents.create({
       amount: amountCents,
       currency: 'usd',

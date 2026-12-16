@@ -22,10 +22,10 @@ export interface YouthMarketApplication {
   portfolioLink?: string
   parentGuardianName?: string
   parentGuardianPhone?: string
-  needsTable: boolean
-  needsTent: boolean
   needsElectricity: boolean
   needsExtensionCord: boolean
+  consentHighlight: string
+  consentMedia: string
   liabilityAgreement: boolean
   paymentStatus: YouthPaymentStatus
   stripePaymentIntentId?: string
@@ -52,9 +52,9 @@ export interface YouthMarketPayload {
   portfolioLink?: string
   parentGuardianName?: string
   parentGuardianPhone?: string
-  needsTable: boolean
-  needsTent: boolean
   needsElectricity: boolean
   needsExtensionCord: boolean
+  consentHighlight: string
+  consentMedia: string
   liabilityAgreement: boolean
 }

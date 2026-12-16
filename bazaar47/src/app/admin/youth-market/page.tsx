@@ -111,8 +111,6 @@ export default function AdminYouthMarketPage() {
       a.parentGuardianName || '',
       a.parentGuardianPhone || '',
       [
-        a.needsTable && 'Table',
-        a.needsTent && 'Tent',
         a.needsElectricity && 'Elec',
         a.needsExtensionCord && 'Cord',
       ].filter(Boolean).join(', '),
@@ -277,7 +275,7 @@ export default function AdminYouthMarketPage() {
                               </div>
                               <div>
                                 <h4 className="font-host-grotesk font-bold text-sm text-rosewood mb-3 uppercase tracking-wider">Booth & Products</h4>
-                                <div className="space-y-2 text-sm font-host-grotesk text-rosewood/80">
+                                {/* <div className="space-y-2 text-sm font-host-grotesk text-rosewood/80">
                                   <p><strong>Products:</strong> {a.products}</p>
                                   <p><strong>Price Points:</strong> {a.pricePoints}</p>
                                   <p><strong>Needs:</strong> {[
@@ -286,7 +284,7 @@ export default function AdminYouthMarketPage() {
                                     a.needsElectricity && 'Electricity',
                                     a.needsExtensionCord && 'Extension Cord',
                                   ].filter(Boolean).join(', ') || 'None'}</p>
-                                </div>
+                                </div> */}
                               </div>
                             </div>
                           </td>

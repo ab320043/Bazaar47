@@ -7,14 +7,14 @@ import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, Loader2, AlertCircle, CheckCircle2, CreditCard,
-  Lock, Sparkles, MapPin, Check, ShieldCheck, GraduationCap
+  Lock, Sparkles, Check, ShieldCheck
 } from 'lucide-react'
 import { loadStripe } from '@stripe/stripe-js'
 import {
   Elements, PaymentElement, useStripe, useElements,
 } from '@stripe/react-stripe-js'
 import overlay from '@/assets/newAssets/overlay.png'
-import { YOUTH_PRICING, YOUTH_COPY, YOUTH_MARKET_DATE } from '@/data/youth-market'
+import { YOUTH_PRICING, YOUTH_COPY } from '@/data/youth-market'
 import { VENUE_NAME } from '@/data/winter-market'
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
@@ -102,10 +102,10 @@ export default function YouthMarketApplyPage() {
     portfolioLink: '',
     parentGuardianName: '',
     parentGuardianPhone: '',
-    needsTable: true,
-    needsTent: false,
     needsElectricity: false,
     needsExtensionCord: false,
+    consentHighlight: 'yes',
+    consentMedia: 'yes',
     liabilityAgreement: false,
   })
 
@@ -168,7 +168,7 @@ export default function YouthMarketApplyPage() {
   const inputClass =
     'w-full px-4 py-3 bg-white border-2 border-sand-dune/80 hover:border-rosewood/40 focus:border-cypress focus:ring-2 focus:ring-chartreuse/40 rounded-xl focus:outline-none font-host-grotesk text-rosewood placeholder:text-rosewood/35 shadow-sm transition-all'
   const labelClass =
-    'font-host-grotesk font-bold text-xs uppercase tracking-wider text-cypress/80 block mb-1.5'
+    'font-host-grotesk font-bold text-xs uppercase tracking-wider text-rosewood block mb-1.5'
 
   return (
     <div className="relative min-h-screen bg-plaster pb-20">
@@ -228,31 +228,53 @@ export default function YouthMarketApplyPage() {
 
         {!success && (
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Pricing tiers strip */}
-            <div className="grid grid-cols-3 gap-3">
-              {(Object.keys(YOUTH_PRICING) as Array<keyof typeof YOUTH_PRICING>).map((key) => {
-                const tier = YOUTH_PRICING[key]
-                const isActive = form.gradeLevel === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setForm((prev) => ({ ...prev, gradeLevel: key }))}
-                    className={`rounded-2xl p-4 text-center border-2 transition-all ${
-                      isActive
-                        ? 'bg-chartreuse border-grove text-grove shadow-md scale-[1.02]'
-                        : 'bg-white border-rosewood/10 text-rosewood hover:border-rosewood/30'
-                    }`}
-                  >
-                    <p className="font-host-grotesk text-[10px] uppercase tracking-wider font-bold opacity-70">
-                      {tier.label}
-                    </p>
-                    <p className="font-host-grotesk-narrow font-black text-2xl mt-1">
-                      ${tier.price}
-                    </p>
-                  </button>
-                )
-              })}
+
+            {/* ============================================
+                OBVIOUS "WHICH SECTION" PICKER
+                ============================================ */}
+            <div className="bg-grove rounded-3xl p-5 sm:p-6 border-4 border-chartreuse shadow-xl">
+              <div className="text-center mb-5">
+                <p className="font-host-grotesk text-[10px] sm:text-xs uppercase tracking-[0.25em] text-chartreuse font-black mb-1">
+                  Step 1 of 3
+                </p>
+                <h2 className="font-host-grotesk-narrow font-black text-xl sm:text-2xl text-plaster uppercase tracking-wide">
+                  Which Youth Section Are You Applying To?
+                </h2>
+                <p className="font-host-grotesk text-sm text-plaster/70 mt-1">
+                  Tap your grade level below — this sets your booth fee.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {(Object.keys(YOUTH_PRICING) as Array<keyof typeof YOUTH_PRICING>).map((key) => {
+                  const tier = YOUTH_PRICING[key]
+                  const isActive = form.gradeLevel === key
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, gradeLevel: key }))}
+                      className={`relative rounded-2xl p-4 sm:p-5 text-center border-4 transition-all duration-200 ${
+                        isActive
+                          ? 'bg-chartreuse border-plaster text-grove shadow-lg scale-[1.03]'
+                          : 'bg-plaster/10 border-plaster/20 text-plaster hover:bg-plaster/20 hover:border-plaster/40'
+                      }`}
+                    >
+                      {isActive && (
+                        <div className="absolute -top-2.5 -right-2.5 bg-grove text-chartreuse rounded-full p-1.5 border-2 border-chartreuse shadow-md">
+                          <Check className="w-4 h-4" />
+                        </div>
+                      )}
+                      <p className={`font-host-grotesk text-[11px] uppercase tracking-wider font-black ${isActive ? 'text-grove/70' : 'text-chartreuse'}`}>
+                        {tier.label}
+                      </p>
+                      <p className="font-host-grotesk-narrow font-black text-3xl mt-1">
+                        ${tier.price}
+                      </p>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
 
             {/* What We Provide */}
@@ -271,7 +293,7 @@ export default function YouthMarketApplyPage() {
             <div className="bg-white rounded-3xl border-2 border-cypress/10 shadow-sm overflow-hidden">
               <div className="bg-cypress text-plaster p-5 sm:p-6 flex items-start gap-3">
                 <div className="bg-plaster/20 p-2 rounded-xl mt-0.5">
-                  <GraduationCap className="w-5 h-5 text-chartreuse" />
+                  {/* <GraduationCap className="w-5 h-5 text-chartreuse" /> */}
                 </div>
                 <div>
                   <h2 className="font-host-grotesk font-bold text-xl">Youth Vendor Details</h2>
@@ -292,6 +314,10 @@ export default function YouthMarketApplyPage() {
                     <input type="text" name="preferredName" value={form.preferredName} onChange={handleChange} className={inputClass} />
                   </div>
                   <div>
+                    <label className={labelClass}>Pronouns</label>
+                    <input type="text" name="pronouns" value={form.pronouns} onChange={handleChange} placeholder="e.g. she/her, they/them" className={inputClass} />
+                  </div>
+                  <div>
                     <label className={labelClass}>Age <span className="text-poppy">*</span></label>
                     <input type="number" name="age" min={5} max={25} value={form.age} onChange={handleChange} required className={inputClass} />
                   </div>
@@ -299,15 +325,15 @@ export default function YouthMarketApplyPage() {
                     <label className={labelClass}>What grade are you in? <span className="text-poppy">*</span></label>
                     <input type="text" name="grade" value={form.grade} onChange={handleChange} required placeholder="e.g. 3rd Grade, 8th Grade, 11th Grade" className={inputClass} />
                   </div>
+                  <div>
+                    <label className={labelClass}>Business Name <span className="text-poppy">*</span></label>
+                    <input type="text" name="businessName" value={form.businessName} onChange={handleChange} required className={inputClass} />
+                  </div>
                 </div>
 
                 <hr className="border-rosewood/5" />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                  <div>
-                    <label className={labelClass}>Business Name <span className="text-poppy">*</span></label>
-                    <input type="text" name="businessName" value={form.businessName} onChange={handleChange} required className={inputClass} />
-                  </div>
                   <div>
                     <label className={labelClass}>Phone Number <span className="text-poppy">*</span></label>
                     <input type="tel" name="phone" value={form.phone} onChange={handleChange} required className={inputClass} />
@@ -352,15 +378,36 @@ export default function YouthMarketApplyPage() {
                   </div>
                 </div>
 
-                {/* Needs */}
-                <div className="bg-sand-dune/30 rounded-2xl p-4 border border-sand-dune/60">
+                {/* Consents */}
+                <div className="grid grid-cols-1 gap-4">
+                  <div>
+                    <label className={labelClass}>
+                      Are you okay with us posting a youth vendor highlight of you on our social media and website? <span className="text-poppy">*</span>
+                    </label>
+                    <select name="consentHighlight" value={form.consentHighlight} onChange={handleChange} required className={inputClass}>
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>
+                      Do you consent to Bazaar47 / Big media teams taking photos and/or videos of you during the Winter Market Series and using them on our social media, website, or promotional content? <span className="text-poppy">*</span>
+                    </label>
+                    <select name="consentMedia" value={form.consentMedia} onChange={handleChange} required className={inputClass}>
+                      <option value="yes">Yes, I consent</option>
+                      <option value="no">No, I do not consent</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Needs — electricity only, no table/tent */}
+                {/* <div className="bg-sand-dune/30 rounded-2xl p-4 border border-sand-dune/60">
                   <p className="font-host-grotesk font-bold text-sm text-rosewood mb-3">
                     Do you need any of the following?
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {[
-                      ['needsTable', 'Table (provided)'],
-                      ['needsTent', 'Tent (provided)'],
                       ['needsElectricity', 'Electricity hookup'],
                       ['needsExtensionCord', 'Extension cord for lights'],
                     ].map(([key, label]) => {
@@ -385,7 +432,7 @@ export default function YouthMarketApplyPage() {
                       )
                     })}
                   </div>
-                </div>
+                </div> */}
 
                 {/* Liability */}
                 <div className="bg-sand-dune/30 rounded-2xl p-4 sm:p-5 border-2 border-sand-dune/60">

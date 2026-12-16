@@ -7,7 +7,7 @@ import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, Loader2, AlertCircle, CheckCircle2, Calendar,
-  CreditCard, Lock, Sparkles, MapPin, Check, ShieldCheck, Info, Tent, AlertTriangle
+  CreditCard, Lock, Sparkles, MapPin, Check, ShieldCheck, Tent, AlertTriangle
 } from 'lucide-react'
 import { loadStripe } from '@stripe/stripe-js'
 import {
@@ -29,9 +29,6 @@ function formatDayLabel(iso: string) {
   }
 }
 
-// ============================================
-// INNER FORM (Stripe Elements)
-// ============================================
 function CheckoutForm({
   clientSecret, totalAmount, onSuccess, onError,
 }: {
@@ -95,17 +92,12 @@ function CheckoutForm({
   )
 }
 
-// ============================================
-// PAGE
-// ============================================
 export default function WinterMarketApplyPage() {
   const [availability, setAvailability] = useState<WinterMarketAvailability[]>([])
   const [loadingAvailability, setLoadingAvailability] = useState(true)
   const [selectedDates, setSelectedDates] = useState<string[]>([])
-  
   const disclaimerRef = useRef<HTMLDivElement>(null)
-  
-  // Expanded Form State
+
   const [form, setForm] = useState({
     fullName: '',
     preferredName: '',
@@ -122,9 +114,11 @@ export default function WinterMarketApplyPage() {
     accessibilityNeeds: '',
     consentHighlight: 'yes',
     consentMedia: 'yes',
+    needsElectricity: false,
+    needsExtensionCord: false,
     liabilityAgreement: false,
   })
-  
+
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -145,26 +139,20 @@ export default function WinterMarketApplyPage() {
   }, [availability])
 
   const totalAmount = selectedDates.length * VENDOR_FEE_PER_DAY
-
   const requiresOwnTent = selectedDates.some(date => BRING_YOUR_OWN_TENT_DATES.includes(date))
 
   const toggleDate = (iso: string) => {
     const a = availabilityByDate.get(iso)
     const isBYOTent = BRING_YOUR_OWN_TENT_DATES.includes(iso)
-    
-    if (a?.isFull && !isBYOTent) return // Block only if full AND not an override date
-    
+    if (a?.isFull && !isBYOTent) return
     setSelectedDates((prev) => {
       const isCurrentlySelected = prev.includes(iso)
       const newDates = isCurrentlySelected ? prev.filter((d) => d !== iso) : [...prev, iso]
-      
-      // Auto-scroll to disclaimer when a BYO Tent date is newly selected
       if (!isCurrentlySelected && isBYOTent) {
         setTimeout(() => {
           disclaimerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
         }, 100)
       }
-      
       return newDates
     })
   }
@@ -183,7 +171,6 @@ export default function WinterMarketApplyPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-
     if (selectedDates.length === 0) return setError('Please select at least one date.')
     if (!form.liabilityAgreement) return setError('You must agree to the liability waiver.')
 
@@ -204,8 +191,8 @@ export default function WinterMarketApplyPage() {
     }
   }
 
-  const inputClass = "w-full px-4 py-3 bg-plaster/30 border-2 border-transparent hover:border-cypress/20 focus:border-chartreuse focus:bg-white rounded-xl focus:outline-none font-host-grotesk text-rosewood transition-all"
-  const labelClass = "font-host-grotesk font-bold text-xs uppercase tracking-wider text-cypress/80 block mb-1.5"
+  const inputClass = "w-full px-4 py-3 bg-white border-2 border-sand-dune/80 hover:border-rosewood/40 focus:border-cypress focus:ring-2 focus:ring-chartreuse/40 rounded-xl focus:outline-none font-host-grotesk text-rosewood placeholder:text-rosewood/35 shadow-sm transition-all"
+  const labelClass = "font-host-grotesk font-bold text-xs uppercase tracking-wider text-rosewood block mb-1.5"
 
   return (
     <div className="relative min-h-screen bg-plaster pb-20">
@@ -240,8 +227,6 @@ export default function WinterMarketApplyPage() {
 
         {!success && (
           <form onSubmit={handleSubmit} className="space-y-6">
-            
-            {/* Booth Details Info */}
             <div className="bg-henna text-plaster rounded-3xl p-6 sm:p-8 shadow-md border-2 border-henna/20">
               <h3 className="font-host-grotesk font-bold text-lg mb-3 flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-hippie" /> What We Provide
@@ -253,7 +238,6 @@ export default function WinterMarketApplyPage() {
               </div>
             </div>
 
-            {/* Calendar */}
             <div className="bg-white rounded-3xl border-2 border-henna/10 shadow-sm overflow-hidden">
               <div className="bg-henna text-plaster p-5 sm:p-6 flex items-start gap-3">
                 <div className="bg-plaster/20 p-2 rounded-xl mt-0.5"><Calendar className="w-5 h-5" /></div>
@@ -271,11 +255,8 @@ export default function WinterMarketApplyPage() {
                     {availability.map((a) => {
                       const { weekday, date } = formatDayLabel(a.date)
                       const isSelected = selectedDates.includes(a.date)
-                      
-                      // It's disabled IF it's full AND NOT one of the BYO Tent days
                       const isBYOTent = BRING_YOUR_OWN_TENT_DATES.includes(a.date)
                       const disabled = a.isFull && !isBYOTent
-
                       return (
                         <button key={a.date} type="button" onClick={() => toggleDate(a.date)} disabled={disabled}
                           className={`relative text-left p-3 sm:p-4 rounded-2xl border-2 transition-all duration-200 overflow-hidden group ${disabled ? 'border-rosewood/10 bg-rosewood/5 opacity-60 cursor-not-allowed' : isSelected ? 'border-chartreuse bg-chartreuse shadow-md scale-[1.02]' : 'border-rosewood/10 bg-white hover:border-henna/40 hover:bg-henna/5'}`}
@@ -283,7 +264,6 @@ export default function WinterMarketApplyPage() {
                           {isSelected && <div className="absolute top-2 right-2 bg-grove text-chartreuse rounded-full p-0.5"><Check className="w-3 h-3" /></div>}
                           <p className={`font-host-grotesk text-[10px] uppercase tracking-wider font-bold ${isSelected ? 'text-grove/70' : 'text-rosewood/50'}`}>{weekday}</p>
                           <p className={`font-host-grotesk font-black text-lg ${isSelected ? 'text-grove' : 'text-rosewood'}`}>{date}</p>
-                          
                           <div className="mt-2 flex items-center gap-1.5">
                             <span className={`inline-block w-1.5 h-1.5 rounded-full ${disabled ? 'bg-poppy' : isSelected ? 'bg-grove' : isBYOTent && a.isFull ? 'bg-poppy' : 'bg-chartreuse'}`} />
                             <p className={`font-host-grotesk text-[11px] font-semibold ${isSelected ? 'text-grove/80' : disabled ? 'text-poppy' : 'text-rosewood/60'}`}>
@@ -312,13 +292,12 @@ export default function WinterMarketApplyPage() {
               </div>
             </div>
 
-            {/* DYNAMIC DISCLAIMER BANNER - MOVED HERE */}
             <AnimatePresence>
               {requiresOwnTent && (
-                <motion.div 
+                <motion.div
                   ref={disclaimerRef}
-                  initial={{ opacity: 0, height: 0, scale: 0.95 }} 
-                  animate={{ opacity: 1, height: 'auto', scale: 1 }} 
+                  initial={{ opacity: 0, height: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, height: 'auto', scale: 1 }}
                   exit={{ opacity: 0, height: 0, scale: 0.95 }}
                   className="overflow-hidden"
                 >
@@ -348,7 +327,6 @@ export default function WinterMarketApplyPage() {
               )}
             </AnimatePresence>
 
-            {/* Form Details */}
             <div className="bg-white rounded-3xl border-2 border-cypress/10 shadow-sm overflow-hidden">
               <div className="bg-cypress text-plaster p-5 sm:p-6 flex items-start gap-3">
                 <div className="bg-plaster/20 p-2 rounded-xl mt-0.5"><Sparkles className="w-5 h-5 text-chartreuse" /></div>
@@ -359,18 +337,15 @@ export default function WinterMarketApplyPage() {
               </div>
 
               <div className="p-5 sm:p-6 space-y-5">
-                
-                {/* Basic Identity */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                   <div><label className={labelClass}>Full Name <span className="text-poppy">*</span></label><input type="text" name="fullName" value={form.fullName} onChange={handleChange} required className={inputClass} /></div>
-                  <div><label className={labelClass}>Preferred Name</label><input type="text" name="preferredName" value={form.preferredName} onChange={handleChange} placeholder="Is there anything else you'd prefer we call you?" className={inputClass} /></div>
+                  <div><label className={labelClass}>Preferred Name</label><input type="text" name="preferredName" value={form.preferredName} onChange={handleChange} placeholder="What should we call you?" className={inputClass} /></div>
                   <div><label className={labelClass}>Pronouns</label><input type="text" name="pronouns" value={form.pronouns} onChange={handleChange} placeholder="e.g. she/her, they/them" className={inputClass} /></div>
                   <div><label className={labelClass}>Business Name <span className="text-poppy">*</span></label><input type="text" name="businessName" value={form.businessName} onChange={handleChange} required placeholder="Exactly as written for flyers" className={inputClass} /></div>
                 </div>
 
                 <hr className="border-rosewood/5" />
 
-                {/* Contact */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                   <div><label className={labelClass}>Phone Number <span className="text-poppy">*</span></label><input type="tel" name="phone" value={form.phone} onChange={handleChange} required className={inputClass} /></div>
                   <div><label className={labelClass}>Email <span className="text-poppy">*</span></label><input type="email" name="email" value={form.email} onChange={handleChange} required className={inputClass} /></div>
@@ -380,12 +355,11 @@ export default function WinterMarketApplyPage() {
 
                 <hr className="border-rosewood/5" />
 
-                {/* Products & Portfolio */}
                 <div>
                   <label className={labelClass}>What kind of goods and products do you plan on vending? <span className="text-poppy">*</span></label>
                   <textarea name="products" value={form.products} onChange={handleChange} rows={3} required className={`${inputClass} resize-none`} />
                 </div>
-                
+
                 <div>
                   <label className={labelClass}>What are the general price points for your products? <span className="text-poppy">*</span></label>
                   <input type="text" name="pricePoints" value={form.pricePoints} onChange={handleChange} required placeholder="e.g. $5-25, $30-50" className={inputClass} />
@@ -399,7 +373,6 @@ export default function WinterMarketApplyPage() {
 
                 <hr className="border-rosewood/5" />
 
-                {/* Extra Questions */}
                 <div className="grid grid-cols-1 gap-4">
                   <div>
                     <label className={labelClass}>Are you sensitive to sound? Do you need to be set up further from the stages? <span className="text-poppy">*</span></label>
@@ -409,12 +382,12 @@ export default function WinterMarketApplyPage() {
                       <option value="other">Other (explain in accessibility)</option>
                     </select>
                   </div>
-                  
+
                   <div>
                     <label className={labelClass}>Do you have any accessibility needs? <span className="text-poppy">*</span></label>
                     <textarea name="accessibilityNeeds" value={form.accessibilityNeeds} onChange={handleChange} required rows={2} className={`${inputClass} resize-none`} />
                   </div>
-                  
+
                   <div>
                     <label className={labelClass}>Are you okay with us posting a vendor highlight of you on our social media and website? <span className="text-poppy">*</span></label>
                     <select name="consentHighlight" value={form.consentHighlight} onChange={handleChange} required className={inputClass}>
@@ -424,15 +397,48 @@ export default function WinterMarketApplyPage() {
                   </div>
 
                   <div>
-                    <label className={labelClass}>Do you consent to the Bazaar media team taking photos and/or videos of you during the Winter Market Series and using them in recap footage or promotional content? <span className="text-poppy">*</span></label>
+                    <label className={labelClass}>
+                      Do you consent to Bazaar47 / Big media teams taking photos and/or videos of you during the Winter Market Series and using them on our social media, website, or promotional content? <span className="text-poppy">*</span>
+                    </label>
                     <select name="consentMedia" value={form.consentMedia} onChange={handleChange} required className={inputClass}>
-                      <option value="yes">Yes</option>
-                      <option value="no">No</option>
+                      <option value="yes">Yes, I consent</option>
+                      <option value="no">No, I do not consent</option>
                     </select>
                   </div>
                 </div>
 
-                {/* Liability Waiver */}
+                <div className="bg-sand-dune/30 rounded-2xl p-4 sm:p-5 border border-sand-dune/60">
+                  <p className="font-host-grotesk font-bold text-sm text-rosewood mb-3">
+                    Do you need any of the following?
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {[
+                      ['needsElectricity', 'Electricity hookup'],
+                      ['needsExtensionCord', 'Extension cord for lights'],
+                    ].map(([key, label]) => {
+                      const isChecked = form[key as keyof typeof form] as boolean
+                      return (
+                        <label
+                          key={key}
+                          className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all ${
+                            isChecked
+                              ? 'bg-cypress text-plaster shadow-sm'
+                              : 'bg-white text-rosewood hover:bg-white/80 border border-rosewood/5'
+                          }`}
+                        >
+                          <div className={`w-5 h-5 rounded flex items-center justify-center border-2 transition-colors ${
+                            isChecked ? 'bg-chartreuse border-chartreuse' : 'border-rosewood/20 bg-white'
+                          }`}>
+                            {isChecked && <Check className="w-3.5 h-3.5 text-cypress" />}
+                          </div>
+                          <input type="checkbox" name={key} checked={isChecked} onChange={handleChange} className="sr-only" />
+                          <span className="font-host-grotesk font-semibold text-sm">{label}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+
                 <div className="bg-sand-dune/30 rounded-2xl p-4 sm:p-5 mt-4 border-2 border-sand-dune/60">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <div className={`w-6 h-6 shrink-0 rounded flex items-center justify-center border-2 mt-0.5 transition-colors ${form.liabilityAgreement ? 'bg-cypress border-cypress' : 'border-rosewood/30 bg-white'}`}>
@@ -444,7 +450,6 @@ export default function WinterMarketApplyPage() {
                     </span>
                   </label>
                 </div>
-
               </div>
             </div>
 

@@ -39,7 +39,6 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as WinterMarketApplyPayload
 
-    // ---- Validation ----
     if (!body.fullName?.trim()) return NextResponse.json({ error: 'Full name is required' }, { status: 400 })
     if (!body.businessName?.trim()) return NextResponse.json({ error: 'Business name is required' }, { status: 400 })
     if (!body.phone?.trim()) return NextResponse.json({ error: 'Phone is required' }, { status: 400 })
@@ -68,45 +67,27 @@ export async function POST(request: NextRequest) {
     }
     const selectedDates = Array.from(new Set(body.selectedDates))
 
-    // ---- Capacity & Date Checks ----
     const applications = await getAllApplications()
     const now = Date.now()
 
     for (const date of selectedDates) {
       if (isDatePassed(date)) {
-        return NextResponse.json(
-          { error: `The date ${date} has already passed.` },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: `The date ${date} has already passed.` }, { status: 400 })
       }
-
       if (isDateManuallySoldOut(date)) {
-        return NextResponse.json(
-          { error: `Sorry, ${date} is sold out.` },
-          { status: 409 }
-        )
+        return NextResponse.json({ error: `Sorry, ${date} is sold out.` }, { status: 409 })
       }
-
       const isBYOTentDate = BRING_YOUR_OWN_TENT_DATES.includes(date)
       if (!isBYOTentDate) {
         const taken = countOccupiedSpots(applications, date, now)
         const dateCapacity = getCapacityForDate(date)
         if (taken >= dateCapacity) {
-          return NextResponse.json(
-            { error: `Sorry, ${date} is full. Please pick another date.` },
-            { status: 409 }
-          )
+          return NextResponse.json({ error: `Sorry, ${date} is full. Please pick another date.` }, { status: 409 })
         }
       }
     }
 
-    // Determine if this application is a BYO Tent signup.
-    // True if ANY selected date is on the BYO list.
-    const bringYourOwnTent = selectedDates.some(d =>
-      BRING_YOUR_OWN_TENT_DATES.includes(d)
-    )
-
-    // ---- Create Pending Application ----
+    const bringYourOwnTent = selectedDates.some(d => BRING_YOUR_OWN_TENT_DATES.includes(d))
     const holdExpiresAt = new Date(now + HOLD_DURATION_MINUTES * 60 * 1000).toISOString()
 
     const application = await createApplication({
@@ -132,7 +113,6 @@ export async function POST(request: NextRequest) {
       holdExpiresAt,
     })
 
-    // ---- Create Stripe Intent ----
     const amount = selectedDates.length * VENDOR_FEE_PER_DAY * 100
     const paymentIntent = await stripe.paymentIntents.create({
       amount,
