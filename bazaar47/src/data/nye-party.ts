@@ -13,14 +13,13 @@ export const NYE_CONFIG = {
   dressCodeTitle: 'DRESS CODE:',
   dressCodeLines: [
     'NOWHERE 2 WEAR IT!!',
-    'WEAR SOMETHING YOU NEVER',
-    'HAVE AN EXCUSE TO WEAR',
-    'ANYWHERE ELSE',
+    'Wear something you never',
+    'have an excuse to wear anywhere else.'
   ],
   ballDropTitle: 'BALLDROP @ MIDNIGHT',
   ballDropLines: [
-    'WITH ANANDA, OUR LOCAL AERIALIST',
-    'WHO WILL BE THE BALL!',
+    'With Ananda, our local aerialist',
+    'who will be the ball!',
   ],
   maxTicketsPerOrder: 10,
   holdDurationMinutes: 15,

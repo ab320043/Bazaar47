@@ -7,7 +7,7 @@ import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, Loader2, AlertCircle, CheckCircle2, CreditCard,
-  Lock, Sparkles, MapPin, Clock, Calendar, Music, ShieldCheck, PartyPopper
+  Lock, Sparkles, MapPin, Ticket, Calendar, Music, ShieldCheck, PartyPopper
 } from 'lucide-react'
 import { loadStripe } from '@stripe/stripe-js'
 import {
@@ -224,7 +224,7 @@ export default function NyePartyPage() {
             <p className="font-host-grotesk text-xs text-plaster/60">{NYE_CONFIG.timeDisplay}</p>
           </div>
           <div className="bg-chartreuse rounded-2xl p-4 text-center">
-            <Clock className="w-5 h-5 text-grove mx-auto mb-1.5" />
+            <Ticket className="w-5 h-5 text-grove mx-auto mb-1.5" />
             <p className="font-host-grotesk text-[10px] uppercase tracking-wider text-grove/60">Pricing</p>
             <p className="font-host-grotesk font-black text-grove text-sm mt-0.5">
               ${NYE_CONFIG.presalePrice} Presale
