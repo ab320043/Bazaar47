@@ -4,7 +4,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { ArrowRight, Snowflake, Store, Sparkles } from 'lucide-react'
+import { ArrowRight, Snowflake, Store, Sparkles, GraduationCap } from 'lucide-react'
 import overlay from '@/assets/newAssets/overlay.png'
 import { MARKET_COPY, MARKET_HOURS, VENUE_NAME } from '@/data/winter-market'
 
@@ -41,9 +41,9 @@ export function WinterMarketSection() {
           <h2 className="font-host-grotesk-narrow font-black text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-plaster leading-[0.95]">
             {MARKET_COPY.title}
           </h2>
-          {/* <p className="font-host-grotesk text-lg sm:text-xl md:text-2xl text-chartreuse mt-3 font-semibold">
-            ✦ Night market ✦
-          </p> */}
+          <p className="font-host-grotesk text-lg sm:text-xl md:text-2xl text-chartreuse mt-3 font-semibold">
+            ✦ A European-inspired night market ✦
+          </p>
 
           <p className="font-host-grotesk text-sm sm:text-base text-plaster/70 mt-5 max-w-2xl mx-auto">
             {MARKET_COPY.intro}
@@ -69,11 +69,21 @@ export function WinterMarketSection() {
               Explore the Market
               <ArrowRight className="w-5 h-5" />
             </Link>
+
             <Link
               href="/winter-market/apply"
               className="inline-flex items-center gap-2 bg-plaster/10 hover:bg-plaster/20 text-plaster font-host-grotesk font-bold text-base px-6 sm:px-8 py-3 sm:py-4 rounded-xl border border-plaster/30 transition-all duration-300 hover:scale-[1.02]"
             >
               Vendor Application
+            </Link>
+
+            {/* NEW: Youth Vendor Sign-Up */}
+            <Link
+              href="/winter-market/youth-apply"
+              className="inline-flex items-center gap-2 bg-hippie hover:bg-petal text-rosewood font-host-grotesk font-bold text-base px-6 sm:px-8 py-3 sm:py-4 rounded-xl transition-all duration-300 hover:scale-[1.02] shadow-lg"
+            >
+              {/* <GraduationCap className="w-5 h-5" /> */}
+              Youth Vendor · Dec 26
             </Link>
           </div>
         </motion.div>

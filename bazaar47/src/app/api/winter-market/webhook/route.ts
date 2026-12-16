@@ -9,6 +9,10 @@ import {
   getNyeOrderById,
   updateNyeOrder,
 } from '@/lib/storage/nye-party'
+import {
+  getYouthApplicationById,
+  updateYouthApplication,
+} from '@/lib/storage/youth-market'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -24,14 +28,9 @@ export async function POST(request: NextRequest) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET
 
   if (!sig || !secret) {
-    console.error('Webhook missing signature or secret')
-    return NextResponse.json(
-      { error: 'Missing signature or secret' },
-      { status: 400 }
-    )
+    return NextResponse.json({ error: 'Missing signature or secret' }, { status: 400 })
   }
 
-  // CRITICAL: Raw text body for signature verification
   const body = await request.text()
   let event: Stripe.Event
 
@@ -40,11 +39,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error('Webhook signature verification failed:', err)
     return NextResponse.json(
-      {
-        error: `Webhook Error: ${
-          err instanceof Error ? err.message : 'Unknown'
-        }`,
-      },
+      { error: `Webhook Error: ${err instanceof Error ? err.message : 'Unknown'}` },
       { status: 400 }
     )
   }
@@ -60,17 +55,10 @@ export async function POST(request: NextRequest) {
       // ---- WINTER MARKET VENDOR ----
       if (type === 'winter-market-vendor') {
         const applicationId = intent.metadata.applicationId
-        if (!applicationId) {
-          return NextResponse.json({ received: true })
-        }
-
-        console.log('Webhook: Winter Market payment succeeded:', applicationId)
+        if (!applicationId) return NextResponse.json({ received: true })
 
         const app = await getApplicationById(applicationId)
-        if (!app) {
-          console.warn('Webhook: Winter Market app not found:', intent.id)
-          return NextResponse.json({ received: true })
-        }
+        if (!app) return NextResponse.json({ received: true })
 
         await updateApplication(applicationId, {
           paymentStatus: 'paid',
@@ -79,7 +67,6 @@ export async function POST(request: NextRequest) {
           holdExpiresAt: undefined,
         })
 
-        // Fire Winter Market confirmation email (non-blocking)
         try {
           await fetch(`${SITE_URL}/api/send-winter-market-email`, {
             method: 'POST',
@@ -87,7 +74,35 @@ export async function POST(request: NextRequest) {
             body: JSON.stringify({ applicationId }),
           })
         } catch (err) {
-          console.error('Failed to trigger Winter Market email:', err)
+          console.error('Winter Market email trigger failed:', err)
+        }
+
+        return NextResponse.json({ received: true })
+      }
+
+      // ---- YOUTH MARKET VENDOR ----
+      if (type === 'youth-market-vendor') {
+        const applicationId = intent.metadata.applicationId
+        if (!applicationId) return NextResponse.json({ received: true })
+
+        const app = await getYouthApplicationById(applicationId)
+        if (!app) return NextResponse.json({ received: true })
+
+        await updateYouthApplication(applicationId, {
+          paymentStatus: 'paid',
+          stripePaymentIntentId: intent.id,
+          totalPaid: intent.amount / 100,
+          holdExpiresAt: undefined,
+        })
+
+        try {
+          await fetch(`${SITE_URL}/api/send-youth-market-email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ applicationId }),
+          })
+        } catch (err) {
+          console.error('Youth Market email trigger failed:', err)
         }
 
         return NextResponse.json({ received: true })
@@ -96,17 +111,10 @@ export async function POST(request: NextRequest) {
       // ---- NYE PARTY TICKET ----
       if (type === 'nye-party-ticket') {
         const orderId = intent.metadata.orderId
-        if (!orderId) {
-          return NextResponse.json({ received: true })
-        }
-
-        console.log('Webhook: NYE Party payment succeeded:', orderId)
+        if (!orderId) return NextResponse.json({ received: true })
 
         const order = await getNyeOrderById(orderId)
-        if (!order) {
-          console.warn('Webhook: NYE order not found:', intent.id)
-          return NextResponse.json({ received: true })
-        }
+        if (!order) return NextResponse.json({ received: true })
 
         await updateNyeOrder(orderId, {
           paymentStatus: 'paid',
@@ -115,7 +123,6 @@ export async function POST(request: NextRequest) {
           holdExpiresAt: undefined,
         })
 
-        // Fire NYE confirmation email (non-blocking)
         try {
           await fetch(`${SITE_URL}/api/send-nye-email`, {
             method: 'POST',
@@ -123,13 +130,12 @@ export async function POST(request: NextRequest) {
             body: JSON.stringify({ orderId }),
           })
         } catch (err) {
-          console.error('Failed to trigger NYE email:', err)
+          console.error('NYE email trigger failed:', err)
         }
 
         return NextResponse.json({ received: true })
       }
 
-      // Unknown payment type — ignore safely
       return NextResponse.json({ received: true })
     }
 
@@ -153,6 +159,16 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      if (type === 'youth-market-vendor') {
+        const applicationId = intent.metadata.applicationId
+        if (applicationId) {
+          await updateYouthApplication(applicationId, {
+            paymentStatus: 'expired',
+            holdExpiresAt: undefined,
+          })
+        }
+      }
+
       if (type === 'nye-party-ticket') {
         const orderId = intent.metadata.orderId
         if (orderId) {
@@ -166,7 +182,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ received: true })
     }
 
-    // All other Stripe events — acknowledge
     return NextResponse.json({ received: true })
   } catch (err) {
     console.error('Webhook handler error:', err)
