@@ -1,13 +1,13 @@
 // app/admin/youth-market/page.tsx
 'use client'
 
-import { useState, useEffect, useCallback, useMemo, Fragment } from 'react'
+import { useState, useEffect, useCallback, Fragment } from 'react'
 import {
   GraduationCap, Loader2, AlertCircle, RefreshCw, Download,
   Undo2, Trash2, AlertTriangle, ChevronDown, ChevronUp, CheckCircle2, Users
 } from 'lucide-react'
 import type { YouthMarketApplication } from '@/types/youth-market'
-import { YOUTH_PRICING, YOUTH_MAX_BOOTHS } from '@/data/youth-market'
+import { YOUTH_PRICING, YOUTH_MAX_BOOTHS, YOUTH_HOURS } from '@/data/youth-market'
 
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString('en-US', {
@@ -51,7 +51,7 @@ export default function AdminYouthMarketPage() {
   }, [fetchAll])
 
   const handleManualApprove = async (app: YouthMarketApplication) => {
-    if (!confirm(`Mark ${app.fullName} as PAID?`)) return
+    if (!confirm(`Mark ${app.youthName} as PAID?`)) return
     setApprovingId(app.id)
     try {
       const res = await fetch(`/api/admin/youth-market/${app.id}`, {
@@ -65,7 +65,7 @@ export default function AdminYouthMarketPage() {
   }
 
   const handleRefund = async (app: YouthMarketApplication) => {
-    if (!confirm(`Refund $${app.totalPaid?.toFixed(2)} to ${app.fullName}?`)) return
+    if (!confirm(`Refund $${app.totalPaid?.toFixed(2)} to ${app.parentGuardianName}?`)) return
     setRefunding(app.id)
     try {
       const res = await fetch('/api/admin/youth-market/refund', {
@@ -91,29 +91,34 @@ export default function AdminYouthMarketPage() {
   const handleExport = () => {
     if (applications.length === 0) return
     const headers = [
-      'Status', 'Name', 'Age', 'Grade', 'Grade Level', 'Business Name',
-      'Email', 'Phone', 'Instagram', 'City', 'Products', 'Price Points',
-      'Parent/Guardian', 'Parent Phone', 'Needs', 'Total Paid', 'Created'
+      'Status', 'Youth Name', 'Preferred', 'Age', 'Grade', 'Grade Level',
+      'Business Name', 'Instagram', 'City', 'Products', 'Price Points',
+      'Parent/Guardian Name', 'Parent Email', 'Parent Phone',
+      'Comfort/Support', 'Needs', 'Consent Highlight', 'Consent Media',
+      'Total Paid', 'Created'
     ]
     const rows = applications.map((a) => [
       a.paymentStatus.toUpperCase(),
-      a.fullName,
+      a.youthName,
+      a.preferredName || '',
       a.age,
       a.grade,
       YOUTH_PRICING[a.gradeLevel].label,
-      a.businessName,
-      a.email,
-      a.phone,
-      a.instagram,
+      a.businessName || '',
+      a.instagram || '',
       a.city,
       a.products.replace(/\n/g, ' '),
       a.pricePoints,
-      a.parentGuardianName || '',
-      a.parentGuardianPhone || '',
+      a.parentGuardianName,
+      a.parentGuardianEmail,
+      a.parentGuardianPhone,
+      (a.comfortSupport || '').replace(/\n/g, ' '),
       [
-        a.needsElectricity && 'Elec',
-        a.needsExtensionCord && 'Cord',
-      ].filter(Boolean).join(', '),
+        a.needsElectricity && 'Electricity',
+        a.needsExtensionCord && 'Extension Cord',
+      ].filter(Boolean).join(', ') || 'None',
+      a.consentHighlight,
+      a.consentMedia,
       a.totalPaid?.toFixed(2) || '0.00',
       formatDateTime(a.createdAt),
     ])
@@ -158,7 +163,7 @@ export default function AdminYouthMarketPage() {
               Youth Vendor Sign-Ups — Dec 26
             </h1>
             <p className="font-host-grotesk text-rosewood/50 text-sm mt-1">
-              {applications.length} applications · {paidApps.length} paid · ${totalRevenue.toFixed(2)} revenue
+              {applications.length} applications · {paidApps.length} paid · ${totalRevenue.toFixed(2)} revenue · {YOUTH_HOURS}
             </p>
           </div>
           <div className="flex gap-2">
@@ -199,8 +204,9 @@ export default function AdminYouthMarketPage() {
               <thead className="bg-plaster/40">
                 <tr>
                   <th className="w-10 px-4 py-3"></th>
-                  <th className="text-left px-4 py-3 font-host-grotesk font-semibold text-xs uppercase text-rosewood/50">Youth Vendor</th>
+                  <th className="text-left px-4 py-3 font-host-grotesk font-semibold text-xs uppercase text-rosewood/50">Young Maker</th>
                   <th className="text-left px-4 py-3 font-host-grotesk font-semibold text-xs uppercase text-rosewood/50">Grade / Age</th>
+                  <th className="text-left px-4 py-3 font-host-grotesk font-semibold text-xs uppercase text-rosewood/50">Parent / Caregiver</th>
                   <th className="text-right px-4 py-3 font-host-grotesk font-semibold text-xs uppercase text-rosewood/50">Paid</th>
                   <th className="text-left px-4 py-3 font-host-grotesk font-semibold text-xs uppercase text-rosewood/50">Status</th>
                   <th className="text-right px-4 py-3 font-host-grotesk font-semibold text-xs uppercase text-rosewood/50">Actions</th>
@@ -219,7 +225,7 @@ export default function AdminYouthMarketPage() {
                           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <p className="font-host-grotesk font-semibold text-rosewood text-sm">{a.fullName}</p>
+                          <p className="font-host-grotesk font-semibold text-rosewood text-sm">{a.youthName}</p>
                           <p className="font-host-grotesk text-xs text-rosewood/60">{a.businessName}</p>
                         </td>
                         <td className="px-4 py-3 align-top">
@@ -229,6 +235,11 @@ export default function AdminYouthMarketPage() {
                           <p className="font-host-grotesk text-xs text-rosewood/60 mt-1">
                             {a.grade} · Age {a.age}
                           </p>
+                        </td>
+                        <td className="px-4 py-3 align-top">
+                          <p className="font-host-grotesk font-semibold text-rosewood text-sm">{a.parentGuardianName}</p>
+                          <p className="font-host-grotesk text-xs text-rosewood/60">{a.parentGuardianEmail}</p>
+                          <p className="font-host-grotesk text-xs text-rosewood/50">{a.parentGuardianPhone}</p>
                         </td>
                         <td className="px-4 py-3 align-top text-right font-host-grotesk text-sm font-semibold text-rosewood">
                           ${a.totalPaid?.toFixed(2)}
@@ -259,32 +270,48 @@ export default function AdminYouthMarketPage() {
 
                       {isExpanded && (
                         <tr className="bg-plaster/20 border-b border-rosewood/5">
-                          <td colSpan={6} className="px-8 py-6">
+                          <td colSpan={7} className="px-8 py-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-5">
                               <div>
-                                <h4 className="font-host-grotesk font-bold text-sm text-rosewood mb-3 uppercase tracking-wider">Contact Info</h4>
+                                <h4 className="font-host-grotesk font-bold text-sm text-rosewood mb-3 uppercase tracking-wider">Parent / Caregiver (Primary)</h4>
                                 <div className="space-y-2 text-sm font-host-grotesk text-rosewood/80">
-                                  <p><strong>Email:</strong> {a.email}</p>
-                                  <p><strong>Phone:</strong> {a.phone}</p>
-                                  <p><strong>Instagram:</strong> {a.instagram}</p>
+                                  <p><strong>Name:</strong> {a.parentGuardianName}</p>
+                                  <p><strong>Email:</strong> <a href={`mailto:${a.parentGuardianEmail}`} className="text-cypress hover:underline">{a.parentGuardianEmail}</a></p>
+                                  <p><strong>Phone:</strong> {a.parentGuardianPhone}</p>
+                                </div>
+                              </div>
+                              <div>
+                                <h4 className="font-host-grotesk font-bold text-sm text-rosewood mb-3 uppercase tracking-wider">Youth Maker</h4>
+                                <div className="space-y-2 text-sm font-host-grotesk text-rosewood/80">
+                                  <p><strong>Name:</strong> {a.youthName} {a.preferredName ? `(${a.preferredName})` : ''}</p>
+                                  <p><strong>Pronouns:</strong> {a.pronouns || '—'}</p>
+                                  <p><strong>Business:</strong> {a.businessName || '—'}</p>
+                                  <p><strong>Instagram:</strong> {a.instagram || '—'}</p>
                                   <p><strong>City:</strong> {a.city}</p>
-                                  {a.parentGuardianName && (
-                                    <p><strong>Parent/Guardian:</strong> {a.parentGuardianName} ({a.parentGuardianPhone || 'no phone'})</p>
-                                  )}
                                 </div>
                               </div>
                               <div>
                                 <h4 className="font-host-grotesk font-bold text-sm text-rosewood mb-3 uppercase tracking-wider">Booth & Products</h4>
-                                {/* <div className="space-y-2 text-sm font-host-grotesk text-rosewood/80">
+                                <div className="space-y-2 text-sm font-host-grotesk text-rosewood/80">
                                   <p><strong>Products:</strong> {a.products}</p>
                                   <p><strong>Price Points:</strong> {a.pricePoints}</p>
                                   <p><strong>Needs:</strong> {[
-                                    a.needsTable && 'Table',
-                                    a.needsTent && 'Tent',
                                     a.needsElectricity && 'Electricity',
                                     a.needsExtensionCord && 'Extension Cord',
                                   ].filter(Boolean).join(', ') || 'None'}</p>
-                                </div> */}
+                                </div>
+                              </div>
+                              <div>
+                                <h4 className="font-host-grotesk font-bold text-sm text-rosewood mb-3 uppercase tracking-wider">Comfort & Support</h4>
+                                <div className="space-y-2 text-sm font-host-grotesk text-rosewood/80">
+                                  <p>{a.comfortSupport || 'None provided'}</p>
+                                </div>
+                                <h4 className="font-host-grotesk font-bold text-sm text-rosewood mb-2 mt-4 uppercase tracking-wider">Consents</h4>
+                                <div className="space-y-1 text-sm font-host-grotesk text-rosewood/80">
+                                  <p><strong>Social Highlight:</strong> {a.consentHighlight}</p>
+                                  <p><strong>Media Capture:</strong> {a.consentMedia}</p>
+                                  <p><strong>Liability Agreed:</strong> {a.liabilityAgreement ? 'Yes' : 'No'}</p>
+                                </div>
                               </div>
                             </div>
                           </td>
@@ -295,7 +322,7 @@ export default function AdminYouthMarketPage() {
                 })}
                 {applications.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="text-center py-12 font-host-grotesk text-rosewood/40">
+                    <td colSpan={7} className="text-center py-12 font-host-grotesk text-rosewood/40">
                       No youth vendor applications yet.
                     </td>
                   </tr>
@@ -317,7 +344,7 @@ export default function AdminYouthMarketPage() {
                 <div>
                   <h3 className="font-host-grotesk font-bold text-xl text-rosewood">Delete Application?</h3>
                   <p className="font-host-grotesk text-sm text-rosewood/60 mt-2">
-                    Remove <strong>{deleteConfirmApp.fullName}</strong>? This frees their youth booth.
+                    Remove <strong>{deleteConfirmApp.youthName}</strong>? This frees their youth booth.
                   </p>
                 </div>
               </div>

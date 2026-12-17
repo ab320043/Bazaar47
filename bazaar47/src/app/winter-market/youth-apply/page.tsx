@@ -193,7 +193,7 @@ export default function YouthMarketApplyPage() {
 
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 bg-hippie text-rosewood px-4 py-1.5 rounded-full mb-4">
-            {/* <GraduationCap className="w-4 h-4" /> */}
+            <GraduationCap className="w-4 h-4" />
             <span className="font-host-grotesk text-xs font-bold uppercase tracking-wider">
               {YOUTH_COPY.subtitle}
             </span>
@@ -338,7 +338,7 @@ export default function YouthMarketApplyPage() {
                   <GraduationCap className="w-5 h-5 text-chartreuse" />
                 </div>
                 <div>
-                  <h2 className="font-host-grotesk font-bold text-xl">Application</h2>
+                  <h2 className="font-host-grotesk font-bold text-xl">The Young Maker</h2>
                   <p className="font-host-grotesk text-sm text-plaster/80 mt-1">
                     Saturday, December 26 · {VENUE_NAME}
                   </p>

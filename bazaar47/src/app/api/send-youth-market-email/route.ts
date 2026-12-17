@@ -22,10 +22,11 @@ export async function POST(request: NextRequest) {
 
     const { error } = await resend.emails.send({
       from: 'Bazaar47 <info@bazaar47.com>',
-      to: [app.email],
-      subject: `🎉 You're confirmed as a Youth Vendor — Downtown Winter Market Dec 26!`,
+      // Primary contact is the parent / caregiver
+      to: [app.parentGuardianEmail],
+      subject: `🎉 Youth Vendor Confirmed — Downtown Winter Market Dec 26!`,
       react: YouthMarketConfirmation({ application: app }),
-      text: `Thank you ${app.businessName}! Your youth vendor booth for December 26th is confirmed.\n\nSetup: 3:00 PM\nMarket: 4:00 PM - 10:00 PM\nLocation: The Streatery, 106 SW 1st Ave`,
+      text: `Thank you ${app.parentGuardianName}! ${app.youthName}'s youth vendor booth for December 26th is confirmed.\n\nSetup: 3:00 PM\nMarket: 4:00 PM - 6:00 PM\nLocation: The Streatery, 106 SW 1st Ave\n\nA parent/caregiver must stay for the entire market.`,
     })
 
     if (error) {
