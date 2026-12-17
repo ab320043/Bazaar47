@@ -28,9 +28,29 @@ export const MANUAL_SOLD_OUT_DATES: string[] = [
 ]
 
 // Number of provided booths available per date before BYO kicks in.
-// Dec 19th: 60 provided booths, anything after that is BYO.
 export const PROVIDED_BOOTH_CUTOFF: Record<string, number> = {
   '2026-12-19': 60,
+}
+
+// ============================================
+// PRIVATE BYPASS CODES
+// ============================================
+// Anyone with this code (or direct link ?code=...) can still apply for
+// the listed dates even though the public calendar shows them sold out.
+export const PRIVATE_BYPASS_CODES: Record<string, string[]> = {
+  'WM19-STAFF-2026': ['2026-12-19'],
+}
+
+export function getBypassDatesForCode(code: string | null | undefined): string[] {
+  if (!code) return []
+  return PRIVATE_BYPASS_CODES[code.trim()] || []
+}
+
+export function isValidBypassCodeForDate(
+  code: string | null | undefined,
+  dateIso: string
+): boolean {
+  return getBypassDatesForCode(code).includes(dateIso)
 }
 
 export const DEFAULT_VENDOR_CAPACITY = 40

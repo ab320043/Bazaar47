@@ -13,6 +13,7 @@ import {
   isDatePassed,
   isDateManuallySoldOut,
   BRING_YOUR_OWN_TENT_DATES,
+  isValidBypassCodeForDate,
   VENDOR_FEE_PER_DAY,
   HOLD_DURATION_MINUTES,
 } from '@/data/winter-market'
@@ -37,7 +38,9 @@ function isValidUrl(url: string): boolean {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as WinterMarketApplyPayload
+    const body = (await request.json()) as WinterMarketApplyPayload & {
+      bypassCode?: string
+    }
 
     if (!body.fullName?.trim()) return NextResponse.json({ error: 'Full name is required' }, { status: 400 })
     if (!body.businessName?.trim()) return NextResponse.json({ error: 'Business name is required' }, { status: 400 })
@@ -69,16 +72,21 @@ export async function POST(request: NextRequest) {
 
     const applications = await getAllApplications()
     const now = Date.now()
+    const bypassCode = body.bypassCode?.trim()
 
     for (const date of selectedDates) {
       if (isDatePassed(date)) {
         return NextResponse.json({ error: `The date ${date} has already passed.` }, { status: 400 })
       }
-      if (isDateManuallySoldOut(date)) {
+
+      const hasBypass = isValidBypassCodeForDate(bypassCode, date)
+
+      if (isDateManuallySoldOut(date) && !hasBypass) {
         return NextResponse.json({ error: `Sorry, ${date} is sold out.` }, { status: 409 })
       }
+
       const isBYOTentDate = BRING_YOUR_OWN_TENT_DATES.includes(date)
-      if (!isBYOTentDate) {
+      if (!isBYOTentDate && !hasBypass) {
         const taken = countOccupiedSpots(applications, date, now)
         const dateCapacity = getCapacityForDate(date)
         if (taken >= dateCapacity) {

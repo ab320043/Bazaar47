@@ -4,6 +4,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, Loader2, AlertCircle, CheckCircle2, Calendar,
@@ -15,7 +16,12 @@ import {
 } from '@stripe/react-stripe-js'
 import overlay from '@/assets/newAssets/overlay.png'
 import {
-  VENDOR_FEE_PER_DAY, VENUE_NAME, MARKET_COPY, BRING_YOUR_OWN_TENT_DATES
+  VENDOR_FEE_PER_DAY,
+  VENUE_NAME,
+  MARKET_COPY,
+  BRING_YOUR_OWN_TENT_DATES,
+  MANUAL_SOLD_OUT_DATES,
+  getBypassDatesForCode,
 } from '@/data/winter-market'
 import type { WinterMarketAvailability } from '@/types/winter-market'
 
@@ -93,6 +99,10 @@ function CheckoutForm({
 }
 
 export default function WinterMarketApplyPage() {
+  const searchParams = useSearchParams()
+  const bypassCode = searchParams.get('code') || undefined
+  const bypassDates = useMemo(() => getBypassDatesForCode(bypassCode), [bypassCode])
+
   const [availability, setAvailability] = useState<WinterMarketAvailability[]>([])
   const [loadingAvailability, setLoadingAvailability] = useState(true)
   const [selectedDates, setSelectedDates] = useState<string[]>([])
@@ -141,10 +151,21 @@ export default function WinterMarketApplyPage() {
   const totalAmount = selectedDates.length * VENDOR_FEE_PER_DAY
   const requiresOwnTent = selectedDates.some(date => BRING_YOUR_OWN_TENT_DATES.includes(date))
 
+  const isDateDisabled = (date: string) => {
+    const a = availabilityByDate.get(date)
+    const isBYOTent = BRING_YOUR_OWN_TENT_DATES.includes(date)
+    const isManuallySoldOut = MANUAL_SOLD_OUT_DATES.includes(date)
+    const hasBypass = bypassDates.includes(date)
+
+    if (hasBypass) return false
+    if (isManuallySoldOut) return true
+    if (a?.isFull && !isBYOTent) return true
+    return false
+  }
+
   const toggleDate = (iso: string) => {
-    const a = availabilityByDate.get(iso)
+    if (isDateDisabled(iso)) return
     const isBYOTent = BRING_YOUR_OWN_TENT_DATES.includes(iso)
-    if (a?.isFull && !isBYOTent) return
     setSelectedDates((prev) => {
       const isCurrentlySelected = prev.includes(iso)
       const newDates = isCurrentlySelected ? prev.filter((d) => d !== iso) : [...prev, iso]
@@ -179,7 +200,7 @@ export default function WinterMarketApplyPage() {
       const res = await fetch('/api/winter-market/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, selectedDates }),
+        body: JSON.stringify({ ...form, selectedDates, bypassCode }),
       })
       const data = await res.json()
       if (!res.ok) return setError(data.error || 'Failed to create application')
@@ -211,6 +232,16 @@ export default function WinterMarketApplyPage() {
             Select your dates, tell us about your booth, and secure your spot.
           </p>
         </div>
+
+        {bypassDates.length > 0 && (
+          <div className="mb-6 bg-cypress text-plaster rounded-2xl p-4 border-2 border-chartreuse shadow-md flex items-center gap-3">
+            <Sparkles className="w-5 h-5 text-chartreuse shrink-0" />
+            <p className="font-host-grotesk text-sm font-semibold">
+              Private access unlocked for:{' '}
+              {bypassDates.map(d => formatDayLabel(d).date).join(', ')}
+            </p>
+          </div>
+        )}
 
         <AnimatePresence>
           {success && (
@@ -255,8 +286,10 @@ export default function WinterMarketApplyPage() {
                     {availability.map((a) => {
                       const { weekday, date } = formatDayLabel(a.date)
                       const isSelected = selectedDates.includes(a.date)
+                      const disabled = isDateDisabled(a.date)
+                      const hasBypass = bypassDates.includes(a.date)
                       const isBYOTent = BRING_YOUR_OWN_TENT_DATES.includes(a.date)
-                      const disabled = a.isFull && !isBYOTent
+
                       return (
                         <button key={a.date} type="button" onClick={() => toggleDate(a.date)} disabled={disabled}
                           className={`relative text-left p-3 sm:p-4 rounded-2xl border-2 transition-all duration-200 overflow-hidden group ${disabled ? 'border-rosewood/10 bg-rosewood/5 opacity-60 cursor-not-allowed' : isSelected ? 'border-chartreuse bg-chartreuse shadow-md scale-[1.02]' : 'border-rosewood/10 bg-white hover:border-henna/40 hover:bg-henna/5'}`}
@@ -267,7 +300,13 @@ export default function WinterMarketApplyPage() {
                           <div className="mt-2 flex items-center gap-1.5">
                             <span className={`inline-block w-1.5 h-1.5 rounded-full ${disabled ? 'bg-poppy' : isSelected ? 'bg-grove' : isBYOTent && a.isFull ? 'bg-poppy' : 'bg-chartreuse'}`} />
                             <p className={`font-host-grotesk text-[11px] font-semibold ${isSelected ? 'text-grove/80' : disabled ? 'text-poppy' : 'text-rosewood/60'}`}>
-                              {disabled ? 'Sold Out' : isBYOTent && a.isFull ? 'BYO Tent' : `${a.spotsRemaining} left`}
+                              {disabled
+                                ? 'Sold Out'
+                                : hasBypass
+                                ? 'Private Access'
+                                : isBYOTent && a.isFull
+                                ? 'BYO Tent'
+                                : `${a.spotsRemaining} left`}
                             </p>
                           </div>
                         </button>
