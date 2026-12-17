@@ -34,28 +34,57 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as YouthMarketPayload
 
-    if (!body.fullName?.trim()) return NextResponse.json({ error: 'Full name is required' }, { status: 400 })
-    if (!body.businessName?.trim()) return NextResponse.json({ error: 'Business name is required' }, { status: 400 })
-    if (!body.phone?.trim()) return NextResponse.json({ error: 'Phone is required' }, { status: 400 })
-    if (!isValidEmail(body.email || '')) return NextResponse.json({ error: 'Valid email is required' }, { status: 400 })
-    if (!body.instagram?.trim()) return NextResponse.json({ error: 'Instagram is required' }, { status: 400 })
-    if (!body.city?.trim()) return NextResponse.json({ error: 'City is required' }, { status: 400 })
-    if (!body.products?.trim()) return NextResponse.json({ error: 'Products description is required' }, { status: 400 })
-    if (!body.pricePoints?.trim()) return NextResponse.json({ error: 'Price points are required' }, { status: 400 })
-    if (!body.grade?.trim()) return NextResponse.json({ error: 'Grade is required' }, { status: 400 })
-    if (!body.gradeLevel || !(body.gradeLevel in YOUTH_PRICING)) {
-      return NextResponse.json({ error: 'Invalid grade level' }, { status: 400 })
+    // ---- Required fields ----
+    if (!body.youthName?.trim()) {
+      return NextResponse.json({ error: "Youth vendor's name is required" }, { status: 400 })
     }
     if (!body.age || body.age < 5 || body.age > 25) {
       return NextResponse.json({ error: 'Please enter a valid age' }, { status: 400 })
     }
-    if (!body.consentHighlight) return NextResponse.json({ error: 'Highlight consent is required' }, { status: 400 })
-    if (!body.consentMedia) return NextResponse.json({ error: 'Media consent is required' }, { status: 400 })
-    if (!body.liabilityAgreement) return NextResponse.json({ error: 'You must agree to the liability waiver' }, { status: 400 })
+    if (!body.grade?.trim()) {
+      return NextResponse.json({ error: 'Grade is required' }, { status: 400 })
+    }
+    if (!body.gradeLevel || !(body.gradeLevel in YOUTH_PRICING)) {
+      return NextResponse.json({ error: 'Invalid grade level' }, { status: 400 })
+    }
+    if (!body.city?.trim()) {
+      return NextResponse.json({ error: 'City is required' }, { status: 400 })
+    }
+    if (!body.products?.trim()) {
+      return NextResponse.json({ error: 'Please describe what you plan to sell' }, { status: 400 })
+    }
+    if (!body.pricePoints?.trim()) {
+      return NextResponse.json({ error: 'Price points are required' }, { status: 400 })
+    }
+
+    // ---- Parent / Caregiver (required, primary contact) ----
+    if (!body.parentGuardianName?.trim()) {
+      return NextResponse.json({ error: 'Parent / caregiver name is required' }, { status: 400 })
+    }
+    if (!isValidEmail(body.parentGuardianEmail || '')) {
+      return NextResponse.json({ error: 'A valid parent / caregiver email is required' }, { status: 400 })
+    }
+    if (!body.parentGuardianPhone?.trim()) {
+      return NextResponse.json({ error: 'Parent / caregiver phone is required' }, { status: 400 })
+    }
+
+    // ---- Optional URL validation ----
     if (body.portfolioLink?.trim() && !isValidUrl(body.portfolioLink)) {
       return NextResponse.json({ error: 'Please provide a valid portfolio URL' }, { status: 400 })
     }
 
+    // ---- Consent + Liability ----
+    if (!body.consentHighlight) {
+      return NextResponse.json({ error: 'Highlight consent is required' }, { status: 400 })
+    }
+    if (!body.consentMedia) {
+      return NextResponse.json({ error: 'Media consent is required' }, { status: 400 })
+    }
+    if (!body.liabilityAgreement) {
+      return NextResponse.json({ error: 'You must agree to the liability waiver' }, { status: 400 })
+    }
+
+    // ---- Capacity check ----
     const applications = await getAllYouthApplications()
     const now = Date.now()
     const activeCount = applications.filter((a) => {
@@ -75,27 +104,29 @@ export async function POST(request: NextRequest) {
 
     const priceInfo = YOUTH_PRICING[body.gradeLevel]
     const amountCents = priceInfo.price * 100
-    const holdExpiresAt = new Date(
-      now + YOUTH_HOLD_MINUTES * 60 * 1000
-    ).toISOString()
+    const holdExpiresAt = new Date(now + YOUTH_HOLD_MINUTES * 60 * 1000).toISOString()
+
+    // If they didn't provide a business name, use their first name
+    const trimmedBusiness = body.businessName?.trim()
+    const fallbackFirst = body.youthName.trim().split(/\s+/)[0] || body.youthName.trim()
 
     const application = await createYouthApplication({
-      fullName: body.fullName.trim(),
+      youthName: body.youthName.trim(),
       preferredName: body.preferredName?.trim() || undefined,
       pronouns: body.pronouns?.trim() || undefined,
       age: Number(body.age),
       grade: body.grade.trim(),
       gradeLevel: body.gradeLevel,
-      businessName: body.businessName.trim(),
-      phone: body.phone.trim(),
-      email: body.email.trim().toLowerCase(),
-      instagram: body.instagram.trim(),
+      businessName: trimmedBusiness || fallbackFirst,
+      instagram: body.instagram?.trim() || undefined,
       city: body.city.trim(),
       products: body.products.trim(),
       pricePoints: body.pricePoints.trim(),
       portfolioLink: body.portfolioLink?.trim() || undefined,
-      parentGuardianName: body.parentGuardianName?.trim() || undefined,
-      parentGuardianPhone: body.parentGuardianPhone?.trim() || undefined,
+      parentGuardianName: body.parentGuardianName.trim(),
+      parentGuardianEmail: body.parentGuardianEmail.trim().toLowerCase(),
+      parentGuardianPhone: body.parentGuardianPhone.trim(),
+      comfortSupport: body.comfortSupport?.trim() || undefined,
       needsElectricity: !!body.needsElectricity,
       needsExtensionCord: !!body.needsExtensionCord,
       consentHighlight: body.consentHighlight,
@@ -109,7 +140,7 @@ export async function POST(request: NextRequest) {
     const paymentIntent = await stripe.paymentIntents.create({
       amount: amountCents,
       currency: 'usd',
-      receipt_email: application.email,
+      receipt_email: application.parentGuardianEmail,
       metadata: {
         applicationId: application.id,
         type: 'youth-market-vendor',

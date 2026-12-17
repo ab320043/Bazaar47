@@ -1,7 +1,7 @@
 // app/components/email/youth-market-confirmation.tsx
 import * as React from 'react'
 import type { YouthMarketApplication } from '@/types/youth-market'
-import { YOUTH_PRICING } from '@/data/youth-market'
+import { YOUTH_PRICING, YOUTH_HOURS, YOUTH_SETUP_TIME } from '@/data/youth-market'
 
 export function YouthMarketConfirmation({
   application,
@@ -10,7 +10,7 @@ export function YouthMarketConfirmation({
 }) {
   const formatGCal = (date: Date) => date.toISOString().replace(/-|:|\.\d\d\d/g, '')
   const start = new Date('2026-12-26T16:00:00')
-  const end = new Date('2026-12-26T22:00:00')
+  const end = new Date('2026-12-26T18:00:00')
   const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
     'Downtown Winter Market — Youth Vendor'
   )}&dates=${formatGCal(start)}/${formatGCal(end)}&location=${encodeURIComponent(
@@ -39,17 +39,17 @@ export function YouthMarketConfirmation({
               You&apos;re confirmed, {application.businessName}! 🎉
             </h2>
             <p style={{ color: '#6A2630', fontSize: '15px', lineHeight: '1.6', margin: '0 0 24px' }}>
-              Thank you for signing up as a Youth Vendor for the Downtown Winter Market on Saturday, December 26th. Your payment of ${application.totalPaid?.toFixed(2)} has been received and your booth is locked in.
+              Thank you for signing up as a Youth Vendor for the Downtown Winter Market on Saturday, December 26th. Your payment of ${application.totalPaid?.toFixed(2)} has been received and the booth is locked in.
             </p>
 
             <div style={{ backgroundColor: '#FFFCF8', border: '2px solid #CCD145', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
               <h3 style={{ color: '#295211', fontSize: '16px', margin: '0 0 12px', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                Your Vendor Details
+                Youth Vendor Details
               </h3>
               <table width="100%" cellSpacing={0} cellPadding={6} style={{ fontSize: '15px', color: '#341B1C' }}>
                 <tr>
-                  <td style={{ color: '#6A2630' }}>Name</td>
-                  <td style={{ textAlign: 'right', fontWeight: 'bold' }}>{application.fullName}</td>
+                  <td style={{ color: '#6A2630' }}>Young Maker</td>
+                  <td style={{ textAlign: 'right', fontWeight: 'bold' }}>{application.youthName}</td>
                 </tr>
                 <tr>
                   <td style={{ color: '#6A2630' }}>Grade Level</td>
@@ -61,17 +61,23 @@ export function YouthMarketConfirmation({
                 </tr>
                 <tr>
                   <td style={{ color: '#6A2630' }}>Setup Time</td>
-                  <td style={{ textAlign: 'right', fontWeight: 'bold' }}>3:00 PM</td>
+                  <td style={{ textAlign: 'right', fontWeight: 'bold' }}>{YOUTH_SETUP_TIME}</td>
                 </tr>
                 <tr>
                   <td style={{ color: '#6A2630' }}>Market Hours</td>
-                  <td style={{ textAlign: 'right', fontWeight: 'bold' }}>4:00 PM – 10:00 PM</td>
+                  <td style={{ textAlign: 'right', fontWeight: 'bold' }}>{YOUTH_HOURS}</td>
                 </tr>
                 <tr>
                   <td style={{ color: '#6A2630' }}>Total Paid</td>
                   <td style={{ textAlign: 'right', fontWeight: 'bold' }}>${application.totalPaid?.toFixed(2)}</td>
                 </tr>
               </table>
+            </div>
+
+            <div style={{ backgroundColor: '#CCD145', borderRadius: '12px', padding: '16px', marginBottom: '24px', textAlign: 'center' }}>
+              <p style={{ color: '#202912', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>
+                Parent / Caregiver must stay with the youth vendor for the entire market (4:00 PM – 6:00 PM).
+              </p>
             </div>
 
             <div style={{ textAlign: 'center', marginTop: '10px' }}>

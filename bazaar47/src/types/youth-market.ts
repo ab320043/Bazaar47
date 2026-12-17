@@ -6,27 +6,39 @@ export type YouthPaymentStatus = 'pending' | 'paid' | 'refunded' | 'expired'
 
 export interface YouthMarketApplication {
   id: string
-  fullName: string
+
+  /** The young maker's name (required) */
+  youthName: string
   preferredName?: string
   pronouns?: string
   age: number
   grade: string
   gradeLevel: YouthGradeLevel
-  businessName: string
-  phone: string
-  email: string
-  instagram: string
+
+  /** Optional — if blank, we use their first name */
+  businessName?: string
+
+  /** Instagram is optional for youth vendors */
+  instagram?: string
   city: string
   products: string
   pricePoints: string
   portfolioLink?: string
-  parentGuardianName?: string
-  parentGuardianPhone?: string
+
+  /** Primary contact — required */
+  parentGuardianName: string
+  parentGuardianEmail: string
+  parentGuardianPhone: string
+
+  /** Optional comfort / support question */
+  comfortSupport?: string
+
   needsElectricity: boolean
   needsExtensionCord: boolean
   consentHighlight: string
   consentMedia: string
   liabilityAgreement: boolean
+
   paymentStatus: YouthPaymentStatus
   stripePaymentIntentId?: string
   totalPaid?: number
@@ -36,22 +48,22 @@ export interface YouthMarketApplication {
 }
 
 export interface YouthMarketPayload {
-  fullName: string
+  youthName: string
   preferredName?: string
   pronouns?: string
   age: number
   grade: string
   gradeLevel: YouthGradeLevel
-  businessName: string
-  phone: string
-  email: string
-  instagram: string
+  businessName?: string
+  instagram?: string
   city: string
   products: string
   pricePoints: string
   portfolioLink?: string
-  parentGuardianName?: string
-  parentGuardianPhone?: string
+  parentGuardianName: string
+  parentGuardianEmail: string
+  parentGuardianPhone: string
+  comfortSupport?: string
   needsElectricity: boolean
   needsExtensionCord: boolean
   consentHighlight: string

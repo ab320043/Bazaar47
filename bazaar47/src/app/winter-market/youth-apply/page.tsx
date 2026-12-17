@@ -7,14 +7,21 @@ import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, Loader2, AlertCircle, CheckCircle2, CreditCard,
-  Lock, Sparkles, Check, ShieldCheck
+  Lock, Sparkles, Check, ShieldCheck, GraduationCap,
+  Clock, Users, Heart
 } from 'lucide-react'
 import { loadStripe } from '@stripe/stripe-js'
 import {
   Elements, PaymentElement, useStripe, useElements,
 } from '@stripe/react-stripe-js'
 import overlay from '@/assets/newAssets/overlay.png'
-import { YOUTH_PRICING, YOUTH_COPY } from '@/data/youth-market'
+import {
+  YOUTH_PRICING,
+  YOUTH_COPY,
+  YOUTH_HOURS,
+  YOUTH_SETUP_TIME,
+  YOUTH_CAREGIVER_NOTE,
+} from '@/data/youth-market'
 import { VENUE_NAME } from '@/data/winter-market'
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
@@ -86,22 +93,22 @@ function CheckoutForm({
 
 export default function YouthMarketApplyPage() {
   const [form, setForm] = useState({
-    fullName: '',
+    youthName: '',
     preferredName: '',
     pronouns: '',
     age: '',
     grade: '',
     gradeLevel: 'elementary' as keyof typeof YOUTH_PRICING,
     businessName: '',
-    phone: '',
-    email: '',
     instagram: '',
     city: '',
     products: '',
     pricePoints: '',
     portfolioLink: '',
     parentGuardianName: '',
+    parentGuardianEmail: '',
     parentGuardianPhone: '',
+    comfortSupport: '',
     needsElectricity: false,
     needsExtensionCord: false,
     consentHighlight: 'yes',
@@ -131,18 +138,17 @@ export default function YouthMarketApplyPage() {
     e.preventDefault()
     setError(null)
 
-    if (!form.fullName.trim()) return setError('Full name is required.')
+    if (!form.youthName.trim()) return setError("Please enter the youth vendor's name.")
     if (!form.age || Number(form.age) < 5) return setError('Please enter a valid age.')
-    if (!form.grade.trim()) return setError('Please enter your grade.')
-    if (!form.businessName.trim()) return setError('Business/Artist name is required.')
-    if (!form.phone.trim()) return setError('Phone number is required.')
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      return setError('Please enter a valid email.')
-    }
-    if (!form.instagram.trim()) return setError('Instagram handle is required.')
+    if (!form.grade.trim()) return setError('Please enter their grade.')
     if (!form.city.trim()) return setError('Please enter your city.')
-    if (!form.products.trim()) return setError('Please describe what you sell.')
-    if (!form.pricePoints.trim()) return setError('Please enter your price points.')
+    if (!form.products.trim()) return setError('Please describe what they plan to sell.')
+    if (!form.pricePoints.trim()) return setError('Please enter price points.')
+    if (!form.parentGuardianName.trim()) return setError('Parent / caregiver name is required.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.parentGuardianEmail.trim())) {
+      return setError('Please enter a valid parent / caregiver email.')
+    }
+    if (!form.parentGuardianPhone.trim()) return setError('Parent / caregiver phone is required.')
     if (!form.liabilityAgreement) return setError('You must agree to the liability waiver.')
 
     setIsSubmitting(true)
@@ -195,7 +201,7 @@ export default function YouthMarketApplyPage() {
           <h1 className="font-host-grotesk-narrow font-black text-4xl md:text-5xl text-rosewood leading-[0.95]">
             {YOUTH_COPY.title}
           </h1>
-          <p className="font-host-grotesk text-rosewood/60 mt-3 max-w-md mx-auto">
+          <p className="font-host-grotesk text-rosewood/60 mt-3 max-w-lg mx-auto">
             {YOUTH_COPY.intro}
           </p>
         </div>
@@ -230,12 +236,58 @@ export default function YouthMarketApplyPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
 
             {/* ============================================
-                OBVIOUS "WHICH SECTION" PICKER
+                YOUTH HOURS & CAREGIVER NOTICE
+                ============================================ */}
+            <div className="bg-henna text-plaster rounded-3xl p-6 sm:p-8 shadow-md border-2 border-henna/20">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                <div className="bg-plaster/10 rounded-2xl p-4 flex items-center gap-3">
+                  <Clock className="w-6 h-6 text-hippie shrink-0" />
+                  <div>
+                    <p className="font-host-grotesk text-[10px] uppercase tracking-wider text-plaster/60 font-bold">
+                      Youth Market Hours
+                    </p>
+                    <p className="font-host-grotesk font-black text-lg text-plaster">
+                      {YOUTH_HOURS}
+                    </p>
+                  </div>
+                </div>
+                <div className="bg-plaster/10 rounded-2xl p-4 flex items-center gap-3">
+                  <Sparkles className="w-6 h-6 text-hippie shrink-0" />
+                  <div>
+                    <p className="font-host-grotesk text-[10px] uppercase tracking-wider text-plaster/60 font-bold">
+                      Setup Time
+                    </p>
+                    <p className="font-host-grotesk font-black text-lg text-plaster">
+                      {YOUTH_SETUP_TIME}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-chartreuse text-grove rounded-2xl p-4 flex items-start gap-3 mb-5">
+                <Users className="w-6 h-6 shrink-0 mt-0.5" />
+                <p className="font-host-grotesk font-bold text-sm leading-relaxed">
+                  {YOUTH_CAREGIVER_NOTE}
+                </p>
+              </div>
+
+              <h3 className="font-host-grotesk font-bold text-lg mb-3 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-hippie" /> What We Provide
+              </h3>
+              <div className="space-y-1.5 text-sm text-plaster/90">
+                {YOUTH_COPY.boothDetails.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
+              </div>
+            </div>
+
+            {/* ============================================
+                WHICH YOUTH SECTION
                 ============================================ */}
             <div className="bg-grove rounded-3xl p-5 sm:p-6 border-4 border-chartreuse shadow-xl">
               <div className="text-center mb-5">
                 <p className="font-host-grotesk text-[10px] sm:text-xs uppercase tracking-[0.25em] text-chartreuse font-black mb-1">
-                  Step 1 of 3
+                  Step 1
                 </p>
                 <h2 className="font-host-grotesk-narrow font-black text-xl sm:text-2xl text-plaster uppercase tracking-wide">
                   Which Youth Section Are You Applying To?
@@ -277,26 +329,16 @@ export default function YouthMarketApplyPage() {
               </div>
             </div>
 
-            {/* What We Provide */}
-            <div className="bg-henna text-plaster rounded-3xl p-6 sm:p-8 shadow-md border-2 border-henna/20">
-              <h3 className="font-host-grotesk font-bold text-lg mb-3 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-hippie" /> What We Provide
-              </h3>
-              <div className="space-y-1.5 text-sm text-plaster/90">
-                {YOUTH_COPY.boothDetails.map((line, i) => (
-                  <p key={i}>{line}</p>
-                ))}
-              </div>
-            </div>
-
-            {/* Form fields */}
+            {/* ============================================
+                YOUNG MAKER INFO
+                ============================================ */}
             <div className="bg-white rounded-3xl border-2 border-cypress/10 shadow-sm overflow-hidden">
               <div className="bg-cypress text-plaster p-5 sm:p-6 flex items-start gap-3">
                 <div className="bg-plaster/20 p-2 rounded-xl mt-0.5">
-                  {/* <GraduationCap className="w-5 h-5 text-chartreuse" /> */}
+                  <GraduationCap className="w-5 h-5 text-chartreuse" />
                 </div>
                 <div>
-                  <h2 className="font-host-grotesk font-bold text-xl">Youth Vendor Details</h2>
+                  <h2 className="font-host-grotesk font-bold text-xl">Application</h2>
                   <p className="font-host-grotesk text-sm text-plaster/80 mt-1">
                     Saturday, December 26 · {VENUE_NAME}
                   </p>
@@ -306,8 +348,8 @@ export default function YouthMarketApplyPage() {
               <div className="p-5 sm:p-6 space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                   <div>
-                    <label className={labelClass}>Full Name <span className="text-poppy">*</span></label>
-                    <input type="text" name="fullName" value={form.fullName} onChange={handleChange} required className={inputClass} />
+                    <label className={labelClass}>Youth Vendor Name <span className="text-poppy">*</span></label>
+                    <input type="text" name="youthName" value={form.youthName} onChange={handleChange} required className={inputClass} />
                   </div>
                   <div>
                     <label className={labelClass}>Preferred Name</label>
@@ -322,12 +364,12 @@ export default function YouthMarketApplyPage() {
                     <input type="number" name="age" min={5} max={25} value={form.age} onChange={handleChange} required className={inputClass} />
                   </div>
                   <div>
-                    <label className={labelClass}>What grade are you in? <span className="text-poppy">*</span></label>
+                    <label className={labelClass}>What grade are they in? <span className="text-poppy">*</span></label>
                     <input type="text" name="grade" value={form.grade} onChange={handleChange} required placeholder="e.g. 3rd Grade, 8th Grade, 11th Grade" className={inputClass} />
                   </div>
                   <div>
-                    <label className={labelClass}>Business Name <span className="text-poppy">*</span></label>
-                    <input type="text" name="businessName" value={form.businessName} onChange={handleChange} required className={inputClass} />
+                    <label className={labelClass}>Business Name <span className="text-rosewood/40">(optional)</span></label>
+                    <input type="text" name="businessName" value={form.businessName} onChange={handleChange} placeholder="Leave blank to use their first name" className={inputClass} />
                   </div>
                 </div>
 
@@ -335,35 +377,17 @@ export default function YouthMarketApplyPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                   <div>
-                    <label className={labelClass}>Phone Number <span className="text-poppy">*</span></label>
-                    <input type="tel" name="phone" value={form.phone} onChange={handleChange} required className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Email <span className="text-poppy">*</span></label>
-                    <input type="email" name="email" value={form.email} onChange={handleChange} required className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Instagram Handle <span className="text-poppy">*</span></label>
-                    <input type="text" name="instagram" value={form.instagram} onChange={handleChange} required placeholder="@handle" className={inputClass} />
+                    <label className={labelClass}>Instagram <span className="text-rosewood/40">(optional)</span></label>
+                    <input type="text" name="instagram" value={form.instagram} onChange={handleChange} placeholder="@handle" className={inputClass} />
                   </div>
                   <div>
                     <label className={labelClass}>City <span className="text-poppy">*</span></label>
                     <input type="text" name="city" value={form.city} onChange={handleChange} required className={inputClass} />
                   </div>
-                  <div>
-                    <label className={labelClass}>Parent/Guardian Name</label>
-                    <input type="text" name="parentGuardianName" value={form.parentGuardianName} onChange={handleChange} className={inputClass} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Parent/Guardian Phone</label>
-                    <input type="tel" name="parentGuardianPhone" value={form.parentGuardianPhone} onChange={handleChange} className={inputClass} />
-                  </div>
                 </div>
 
-                <hr className="border-rosewood/5" />
-
                 <div>
-                  <label className={labelClass}>What are you selling? <span className="text-poppy">*</span></label>
+                  <label className={labelClass}>What are they planning to sell? <span className="text-poppy">*</span></label>
                   <textarea name="products" value={form.products} onChange={handleChange} rows={3} required className={`${inputClass} resize-none`} />
                 </div>
 
@@ -378,11 +402,65 @@ export default function YouthMarketApplyPage() {
                   </div>
                 </div>
 
+                {/* ============================================
+                    PARENT / CAREGIVER — PRIMARY CONTACT
+                    ============================================ */}
+                <div className="bg-hippie/20 border-2 border-hippie/50 rounded-2xl p-4 sm:p-5">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Users className="w-5 h-5 text-rosewood" />
+                    <h3 className="font-host-grotesk font-bold text-base text-rosewood">
+                      Parent / Caregiver (Primary Contact)
+                    </h3>
+                  </div>
+                  <p className="font-host-grotesk text-xs text-rosewood/60 mb-4">
+                    We&apos;ll send confirmation and day-of updates to this person.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="sm:col-span-2">
+                      <label className={labelClass}>Parent / Caregiver Name <span className="text-poppy">*</span></label>
+                      <input type="text" name="parentGuardianName" value={form.parentGuardianName} onChange={handleChange} required className={inputClass} />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Parent / Caregiver Email <span className="text-poppy">*</span></label>
+                      <input type="email" name="parentGuardianEmail" value={form.parentGuardianEmail} onChange={handleChange} required className={inputClass} />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Parent / Caregiver Phone <span className="text-poppy">*</span></label>
+                      <input type="tel" name="parentGuardianPhone" value={form.parentGuardianPhone} onChange={handleChange} required className={inputClass} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* ============================================
+                    COMFORT / SUPPORT (OPTIONAL)
+                    ============================================ */}
+                <div className="bg-petal/40 border-2 border-petal rounded-2xl p-4 sm:p-5">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Heart className="w-5 h-5 text-henna" />
+                    <h3 className="font-host-grotesk font-bold text-base text-rosewood">
+                      Comfort & Support <span className="text-xs font-normal text-rosewood/50">(optional)</span>
+                    </h3>
+                  </div>
+                  <p className="font-host-grotesk text-xs text-rosewood/60 mb-3">
+                    We want every young maker to feel safe and supported. You don&apos;t need to have it all figured out — just let us know what would help!
+                  </p>
+                  <textarea
+                    name="comfortSupport"
+                    value={form.comfortSupport}
+                    onChange={handleChange}
+                    rows={3}
+                    placeholder="e.g. a quiet corner, extra setup time, a familiar face nearby..."
+                    className={`${inputClass} resize-none`}
+                  />
+                </div>
+
+                <hr className="border-rosewood/5" />
+
                 {/* Consents */}
                 <div className="grid grid-cols-1 gap-4">
                   <div>
                     <label className={labelClass}>
-                      Are you okay with us posting a youth vendor highlight of you on our social media and website? <span className="text-poppy">*</span>
+                      Are you okay with us posting a youth vendor highlight on our social media and website? <span className="text-poppy">*</span>
                     </label>
                     <select name="consentHighlight" value={form.consentHighlight} onChange={handleChange} required className={inputClass}>
                       <option value="yes">Yes</option>
@@ -392,7 +470,7 @@ export default function YouthMarketApplyPage() {
 
                   <div>
                     <label className={labelClass}>
-                      Do you consent to Bazaar47 / Big media teams taking photos and/or videos of you during the Winter Market Series and using them on our social media, website, or promotional content? <span className="text-poppy">*</span>
+                      Do you consent to Bazaar47 / Big media teams taking photos and/or videos during the Winter Market Series and using them on our social media, website, or promotional content? <span className="text-poppy">*</span>
                     </label>
                     <select name="consentMedia" value={form.consentMedia} onChange={handleChange} required className={inputClass}>
                       <option value="yes">Yes, I consent</option>
@@ -401,8 +479,8 @@ export default function YouthMarketApplyPage() {
                   </div>
                 </div>
 
-                {/* Needs — electricity only, no table/tent */}
-                {/* <div className="bg-sand-dune/30 rounded-2xl p-4 border border-sand-dune/60">
+                {/* Needs — electricity only */}
+                <div className="bg-sand-dune/30 rounded-2xl p-4 border border-sand-dune/60">
                   <p className="font-host-grotesk font-bold text-sm text-rosewood mb-3">
                     Do you need any of the following?
                   </p>
@@ -432,7 +510,7 @@ export default function YouthMarketApplyPage() {
                       )
                     })}
                   </div>
-                </div> */}
+                </div>
 
                 {/* Liability */}
                 <div className="bg-sand-dune/30 rounded-2xl p-4 sm:p-5 border-2 border-sand-dune/60">
@@ -442,7 +520,7 @@ export default function YouthMarketApplyPage() {
                     </div>
                     <input type="checkbox" name="liabilityAgreement" checked={form.liabilityAgreement} onChange={handleChange} className="sr-only" />
                     <span className="font-host-grotesk text-sm text-rosewood/80 leading-relaxed">
-                      As a youth vendor, I acknowledge that I am responsible for my merchandise and personal property. I agree that Bazaar47, Big: Culture & Arts Festival, and the City of Gainesville are not liable for any loss, damage, or theft of my goods. <span className="text-poppy">*</span>
+                      As the parent / caregiver of this youth vendor, I acknowledge that we are responsible for their merchandise and personal property. I agree that Bazaar47, Big: Culture & Arts Festival, and the City of Gainesville are not liable for any loss, damage, or theft of goods. <span className="text-poppy">*</span>
                     </span>
                   </label>
                 </div>
