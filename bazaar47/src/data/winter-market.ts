@@ -12,7 +12,7 @@ export const WINTER_MARKET_DATES = [
 
 export const CUSTOM_DATE_CAPACITIES: Record<string, number> = {
   '2026-12-26': 60,
-  '2027-01-02': 60,
+  '2027-01-02': 70,
 }
 
 // Dates that had a BYO Tent phase after the provided booths sold out.
