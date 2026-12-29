@@ -95,6 +95,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // ✅ Persist BYO flag ONLY when the applicant selects a current BYO date (Jan 2).
     const bringYourOwnTent = selectedDates.some(d => BRING_YOUR_OWN_TENT_DATES.includes(d))
     const holdExpiresAt = new Date(now + HOLD_DURATION_MINUTES * 60 * 1000).toISOString()
 

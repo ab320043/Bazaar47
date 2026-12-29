@@ -7,11 +7,7 @@ import {
   Undo2, Users, Trash2, AlertTriangle, ChevronDown, ChevronUp, Filter, CheckCircle2, Tent
 } from 'lucide-react'
 import type { WinterMarketApplication } from '@/types/winter-market'
-import {
-  WINTER_MARKET_DATES,
-  BRING_YOUR_OWN_TENT_DATES,
-  PROVIDED_BOOTH_CUTOFF,
-} from '@/data/winter-market'
+import { WINTER_MARKET_DATES } from '@/data/winter-market'
 
 interface Availability {
   date: string
@@ -26,23 +22,8 @@ function formatDate(iso: string): string {
   })
 }
 
-function computeBYOIds(applications: WinterMarketApplication[]): Set<string> {
-  const byoIds = new Set<string>()
-
-  for (const date of Object.keys(PROVIDED_BOOTH_CUTOFF)) {
-    const cutoff = PROVIDED_BOOTH_CUTOFF[date]
-
-    const forDate = applications
-      .filter((a) => a.selectedDates.includes(date))
-      .filter((a) => a.paymentStatus === 'paid' || a.paymentStatus === 'pending')
-      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-
-    for (let i = cutoff; i < forDate.length; i++) {
-      byoIds.add(forDate[i].id)
-    }
-  }
-
-  return byoIds
+function isBYOApplication(app: WinterMarketApplication): boolean {
+  return app.bringYourOwnTent === true
 }
 
 type BYOFilter = 'all' | 'byo' | 'provided'
@@ -86,8 +67,6 @@ export default function AdminWinterMarketPage() {
     return () => window.clearTimeout(t)
   }, [fetchAll])
 
-  const byoIds = useMemo(() => computeBYOIds(applications), [applications])
-
   const handleManualApprove = async (app: WinterMarketApplication) => {
     if (!confirm(`Mark ${app.fullName} as PAID? This will permanently lock their spots.`)) return
     setApprovingId(app.id)
@@ -130,13 +109,13 @@ export default function AdminWinterMarketPage() {
     return applications.filter(a => {
       if (dateFilter !== 'all' && !a.selectedDates.includes(dateFilter)) return false
       if (byoFilter !== 'all') {
-        const byo = byoIds.has(a.id)
+        const byo = isBYOApplication(a)
         if (byoFilter === 'byo' && !byo) return false
         if (byoFilter === 'provided' && byo) return false
       }
       return true
     })
-  }, [applications, dateFilter, byoFilter, byoIds])
+  }, [applications, dateFilter, byoFilter])
 
   const handleExport = () => {
     if (filteredApplications.length === 0) return
@@ -149,7 +128,7 @@ export default function AdminWinterMarketPage() {
     ]
 
     const rows = filteredApplications.map((a) => {
-      const isBYO = byoIds.has(a.id)
+      const isBYO = isBYOApplication(a)
       return [
         a.paymentStatus.toUpperCase(),
         isBYO ? 'YES' : 'NO',
@@ -202,7 +181,7 @@ export default function AdminWinterMarketPage() {
 
   const paid = filteredApplications.filter((a) => a.paymentStatus === 'paid')
   const totalRevenue = paid.reduce((s, a) => s + (a.totalPaid || 0), 0)
-  const byoCount = byoIds.size
+  const byoCount = applications.filter(isBYOApplication).length
 
   return (
     <div className="min-h-screen bg-plaster p-4 md:p-6 lg:p-10 relative">
@@ -310,7 +289,7 @@ export default function AdminWinterMarketPage() {
               <tbody>
                 {filteredApplications.map((a) => {
                   const isExpanded = expandedId === a.id
-                  const byo = byoIds.has(a.id)
+                  const byo = isBYOApplication(a)
 
                   return (
                     <Fragment key={a.id}>
@@ -334,21 +313,18 @@ export default function AdminWinterMarketPage() {
                         </td>
                         <td className="px-4 py-3 align-top">
                           <div className="flex flex-wrap gap-1 max-w-[200px]">
-                            {a.selectedDates.map((d) => {
-                              const isBYODate = byo && BRING_YOUR_OWN_TENT_DATES.includes(d)
-                              return (
-                                <span
-                                  key={d}
-                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
-                                    isBYODate
-                                      ? 'bg-poppy/10 text-poppy border border-poppy/20'
-                                      : 'bg-chartreuse/15 text-cypress'
-                                  }`}
-                                >
-                                  {formatDate(d)}
-                                </span>
-                              )
-                            })}
+                            {a.selectedDates.map((d) => (
+                              <span
+                                key={d}
+                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                                  byo
+                                    ? 'bg-poppy/10 text-poppy border border-poppy/20'
+                                    : 'bg-chartreuse/15 text-cypress'
+                                }`}
+                              >
+                                {formatDate(d)}
+                              </span>
+                            ))}
                           </div>
                         </td>
                         <td className="px-4 py-3 align-top text-right font-host-grotesk text-sm font-semibold text-rosewood">
