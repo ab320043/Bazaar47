@@ -12,11 +12,12 @@ export const WINTER_MARKET_DATES = [
 
 export const CUSTOM_DATE_CAPACITIES: Record<string, number> = {
   '2026-12-26': 60,
-  '2027-01-02': 70,
+  '2027-01-02': 60,
 }
 
-// Dates that had a BYO Tent phase after the provided booths sold out.
-export const BRING_YOUR_OWN_TENT_DATES: string[] = ['2026-12-19']
+// Dates that are "Sold Out" of Bazaar47's provided tents,
+// but vendors can still apply if they bring their own tent (BYO).
+export const BRING_YOUR_OWN_TENT_DATES: string[] = ['2027-01-02']
 
 // Force specific dates to show as completely Sold Out (no BYO exception)
 export const MANUAL_SOLD_OUT_DATES: string[] = [
@@ -25,18 +26,17 @@ export const MANUAL_SOLD_OUT_DATES: string[] = [
   '2026-12-05',
   '2026-12-12',
   '2026-12-19',
+  // NOTE: 2027-01-02 is intentionally NOT listed here so BYO Tent sign-ups can still go through.
 ]
 
 // Number of provided booths available per date before BYO kicks in.
+// Dec 19 and Jan 2 are the historical BYO dates.
 export const PROVIDED_BOOTH_CUTOFF: Record<string, number> = {
   '2026-12-19': 60,
+  '2027-01-02': 60,
 }
 
-// ============================================
-// PRIVATE BYPASS CODES
-// ============================================
-// Anyone with this code (or direct link ?code=...) can still apply for
-// the listed dates even though the public calendar shows them sold out.
+// Private bypass codes for manually sold-out dates
 export const PRIVATE_BYPASS_CODES: Record<string, string[]> = {
   'WM19-STAFF-2026': ['2026-12-19'],
 }

@@ -26,21 +26,17 @@ function formatDate(iso: string): string {
   })
 }
 
-// We'll compute the set of BYO application IDs dynamically from the list.
 function computeBYOIds(applications: WinterMarketApplication[]): Set<string> {
   const byoIds = new Set<string>()
 
   for (const date of Object.keys(PROVIDED_BOOTH_CUTOFF)) {
     const cutoff = PROVIDED_BOOTH_CUTOFF[date]
 
-    // All applications that include this date and are paid (or pending? we'll use paid + active pending)
-    // Sort oldest -> newest by createdAt
     const forDate = applications
       .filter((a) => a.selectedDates.includes(date))
       .filter((a) => a.paymentStatus === 'paid' || a.paymentStatus === 'pending')
       .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
 
-    // First `cutoff` are provided booths; the rest are BYO
     for (let i = cutoff; i < forDate.length; i++) {
       byoIds.add(forDate[i].id)
     }
@@ -90,7 +86,6 @@ export default function AdminWinterMarketPage() {
     return () => window.clearTimeout(t)
   }, [fetchAll])
 
-  // Compute BYO IDs dynamically
   const byoIds = useMemo(() => computeBYOIds(applications), [applications])
 
   const handleManualApprove = async (app: WinterMarketApplication) => {
